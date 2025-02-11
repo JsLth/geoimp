@@ -100,6 +100,14 @@ wt_grid.sfc <- function(x,
                         smooth = FALSE,
                         smooth_opts = list()) {
   check_geometry_type(x, c("POLYGON", "MULTIPOLYGON"))
+  check_class(weights, c("sf", "sfc", "SpatVector", "SpatRaster"))
+  check_length(aux, nrow(x), null = TRUE)
+  check_named(lookup)
+  check_flag(smooth)
+
+  if (!inherits(weights, "SpatRaster")) {
+    check_geometry_type(weights, c("POLYGON", "MULTIPOLYGON"))
+  }
 
   if (isTRUE(smooth)) {
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
