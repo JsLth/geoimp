@@ -79,6 +79,32 @@ as_spatvect <- function(x, ...) {
 }
 
 
+lonlat_to_cartesian <- function(x, y) {
+  phi <- ((90 - y) * pi) / 180
+  theta <- (x * pi) / 180
+  c(
+    x = sin(phi) * cos(theta),
+    y = sin(phi) * sin(theta),
+    z = cos(phi)
+  )
+}
+
+
+cartesian_to_lonlat <- function(x, y, z) {
+  lat <- 90 - ((180 * acos(z)) / pi)
+  lon <- ifelse(
+    x > 0,
+    atan(y / x) * (180 / pi),
+    ifelse(
+      y = 0,
+      atan(y / x) * (180 / pi) + 180,
+      atan(y / x) * (180 / pi) - 180
+    )
+  )
+  c(lat = lat, lon = lon)
+}
+
+
 is_spatial_raster <- function(x) inherits(x, "SpatRaster")
 is_spatial_vector <- function(x) inherits(x, c("sf", "sfc", "SpatVector"))
 has_spatial_feature <- function(x) inherits(x, c("sf", "SpatVector"))

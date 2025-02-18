@@ -4,36 +4,54 @@
 \alias{wt_centroid}
 \title{Weighted centroids}
 \usage{
-wt_centroid(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
+wt_centroid(
+  x,
+  weights,
+  power = 1,
+  reg_threshold = 10,
+  reg_n = 100,
+  of_largest_polygon = TRUE
+)
 }
 \arguments{
 \item{x}{A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
 containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
-\code{MULTIPOLYGON}s.}
+\code{MULTIPOLYGON}s. If point geometries are provided, computes a single
+centroid for the entire area. If polygons are provided, computes a centroid
+for each polygon area. In this case, points are generated either from the
+unweighted centroids or cell centers of \code{weights} or from regular point
+sampling (see \code{reg_threshold}).}
 
-\item{grid}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
+\item{weights}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
 determine the location of weighted centroids.}
 
 \item{power}{Numeric value that scales the impact of weighting. If
 \code{power = 0}, computes unweighted centroids. If \code{power = 1}
 (the default), computes normal weighted centroids. Otherwise, the
-pull force towards high values in \code{grid} is increased or decreased.}
+pull force towards high values in \code{weights} is increased or decreased.}
+
+\item{reg_threshold}{If \code{weights} is a vector dataset, determines the
+number of data points in \code{weights} (per polygon) below which to replace
+the existing points with a regularized point grid. This is useful if the
+polygons are too large to be reasonably represented by a centroid. If
+0, disables regularization.}
+
+\item{reg_n}{If \code{reg_threshold} is greater than 0, specifies
+approximately how many points the regular grid should consist of.}
 
 \item{of_largest_polygon}{If \code{TRUE} and \code{x} contains
 \code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
 Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.}
-
-\item{weight_na}{If points used for weighting are \code{NA}, specifies
-whether to use them for weighting or not. If \code{FALSE}, sets the
-corresponding weights to 0, otherwise to 1.}
 }
 \value{
 An object of class \code{sfc} with the same length as \code{x}.
+If an \code{sf} or \code{SpatVector} object is provided, only replaces the
+geometries and returns the otherwise original dataset.
 }
 \description{
 Computes a weighted centroid of a polygon or a set of points. The location
-of a weighted centroid depends on the attributes of an underlying grid
-dataset.
+of a weighted centroid depends on the attributes of an underlying spatial
+weights dataset.
 }
 \details{
 The equation used to compute weighted centroids is as follows:
@@ -57,4 +75,9 @@ point in a region}
 \item{\eqn{\alpha} is the \code{power} argument (\eqn{\alpha >= 0})}
 \item{\eqn{n} is the number of points in a region}
 }
+
+If \code{sf::st_is_longlat(x)}, the centroid is calculated assuming a
+spherical earth. This approach is taken from the
+\href{https://ryanzomorrodi.github.io/centr/}{\code{centr}} package, which
+in turn is analogous to the ArcGIS Pro tool "Mean Center".
 }
