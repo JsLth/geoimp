@@ -1,17 +1,74 @@
-crop_and_vectorize <- function(x, psu) {
-  if (inherits(x, "SpatRaster")) {
-    x <- terra::as.polygons(terra::crop(x, mask = TRUE))
+crop_any <- function(x, psu) {
+  if (is_spatial_raster(x)) {
+    x <- terra::crop(x, terra::vect(psu), mask = TRUE)
+  } else if (is_sf(x)) {
+    sf::st_intersection(x, sf::st_as_sfc(psu))
+  } else if (is_spatial_vector(x)) {
+    terra::intersect(x, terra::vect(psu))
+  } else {
+    cls <- class(x)[[1]]
+    geoimp_abort(sprintf("Cannot crop an object of class <%s>.", cls))
   }
-
-  if (inherits(x, c("sf", "sfc"))) {
-    x <- terra::vect(x)
-  }
-
-  terra::intersect(x, psu)
 }
 
 
 geom_type <- function(x) {
-  cls <- class(sf::st_geometry(x))[1]
-  substr(cls, 5, nchar(cls))
+  if (is_sf(x)) {
+    cls <- class(sf::st_geometry(x))[1]
+    substr(cls, 5, nchar(cls))
+  } else if (is_spatial_vector(x)) {
+    geom_type(sf::st_as_sfc(x))
+  } else {
+    cls <- class(x)[[1]]
+    geoimp_abort("Cannot retrieve the geometry type of an object of class %s.", cls)
+  }
 }
+
+
+discard_excess_layers <- function(x, lyr, env = parent.frame()) {
+  n_layers <- if (has_spatial_feature(x)) {
+    ncol(x) - is_sf(x)
+  } else if (is_spatial_raster(x)) {
+    terra::nlyr(x)
+  } else {
+    1
+  }
+
+  if (n_layers < 1) {
+    geoimp_abort(
+      sprintf("No weights data found in %s.", name),
+      "Please pass a dataset containing a feature to be used for weighting."
+    )
+  }
+
+  if (n_layers > 1) {
+    x <- x[lyr %||% 1]
+    name <- deparse(substitute(x, env))
+
+    if (is.null(lyr)) {
+      warning(sprintf(
+        "Multiple layers found in `%s`. Only the first one will be used.",
+        name
+      ))
+    }
+  }
+
+  x
+}
+
+
+df_to_sfc <- function(x, coords = c("x", "y"), crs = NULL) {
+  sf::st_geometry(sf::st_as_sf(x, coords = coords, crs = crs))
+}
+
+
+is_spatial_raster <- function(x) inherits(x, "SpatRaster")
+is_spatial_vector <- function(x) inherits(x, c("sf", "sfc", "SpatVector"))
+has_spatial_feature <- function(x) inherits(x, c("sf", "SpatVector"))
+is_points <- function(x) geom_type(x) %in% points()
+is_polygons <- function(x) geom_type(x) %in% polygons()
+is_sf <- function(x) inherits(x, c("sf", "sfc"))
+polygons <- function() c("POLYGON", "MULTIPOLYGON")
+points <- function() c("POINT", "MULTIPOINT")
+vector_obj <- function() c("sf", "sfc", "SpatVector")
+raster_obj <- function() "SpatRaster"

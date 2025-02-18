@@ -55,25 +55,25 @@ and stored in a temporary directory.}
 }
 \value{
 \itemize{
- \item{\code{wp_categories} and \code{wp_projects} return dataframes of data
- categories and projects within these categories, respectively, including
- their names, descriptions, and aliases.}
- \item{\code{wp_datasets} returns a dataframe containing all datasets
- of a project including their IDs, titles, years and ISO-3 country codes.}
- \item{\code{wp_meta} returns a dataframe containing metadata about
- selected datasets.}
- \item{\code{wp_data} either returns a path (if \code{path} is provided)
- or an object of class \code{\link[terra:rast]{SpatRaster}} containing the exported data.}
+\item{\code{wp_categories} and \code{wp_projects} return dataframes of data
+categories and projects within these categories, respectively, including
+their names, descriptions, and aliases.}
+\item{\code{wp_datasets} returns a dataframe containing all datasets
+of a project including their IDs, titles, years and ISO-3 country codes.}
+\item{\code{wp_meta} returns a dataframe containing metadata about
+selected datasets.}
+\item{\code{wp_data} either returns a path (if \code{path} is provided)
+or an object of class \code{\link[terra:rast]{SpatRaster}} containing the exported data.}
 }
 }
 \description{
 Retrieve gridded population data from the WorldPop API.
 
 \itemize{
- \item{Select which data to download using \code{wp_categories},
- \code{wp_projects}}, and \code{wp_datasets}
- \item{Retrieve metadata about datasets using \code{wp_meta}}
- \item{Download gridded data using \code{wp_data}}
+\item{Select which data to download using \code{wp_categories},
+\code{wp_projects}}, and \code{wp_datasets}
+\item{Retrieve metadata about datasets using \code{wp_meta}}
+\item{Download gridded data using \code{wp_data}}
 }
 }
 \examples{

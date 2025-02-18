@@ -7,13 +7,13 @@
 \alias{wt_centroid.sfc}
 \title{Weighted centroids}
 \usage{
-wt_centroid(x, grid, weight_na = FALSE)
+wt_centroid(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
 
-\method{wt_centroid}{SpatVector}(x, grid, weight_na = FALSE)
+\method{wt_centroid}{SpatVector}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
 
-\method{wt_centroid}{sf}(x, grid, weight_na = FALSE)
+\method{wt_centroid}{sf}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
 
-\method{wt_centroid}{sfc}(x, grid, weight_na = FALSE)
+\method{wt_centroid}{sfc}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
 }
 \arguments{
 \item{x}{A \code{sf} dataframe containing POINTs, MULTIPOINTs, POLYGONs
@@ -22,13 +22,47 @@ or MULTIPOLYGONs.}
 \item{grid}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
 determine the location of weighted centroids.}
 
-\item{weight_na}{If points used for weighting fall outside of the grid
-dataset, i.e., if their value is \code{NA}, specifies whether to weight
-these points or not. If \code{FALSE}, sets the corresponding weights to 0,
-otherwise to 1.}
+\item{power}{Numeric value that scales the impact of weighting. If
+\code{power = 0}, computes unweighted centroids. If \code{power = 1}
+(the default), computes normal weighted centroids. Otherwise, the
+pull force towards high values in \code{grid} is increased or decreased.}
+
+\item{of_largest_polygon}{If \code{TRUE} and \code{x} contains
+\code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
+Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.}
+
+\item{weight_na}{If points used for weighting are \code{NA}, specifies
+whether to use them for weighting or not. If \code{FALSE}, sets the
+corresponding weights to 0, otherwise to 1.}
+}
+\value{
+An object of class \code{sfc} with the same length as \code{x}.
 }
 \description{
 Computes a weighted centroid of a polygon or a set of points. The location
 of a weighted centroid depends on the attributes of an underlying grid
 dataset.
+}
+\details{
+The equation used to compute weighted centroids is as follows:
+
+\deqn{
+C_x = \frac{\sum_{i = 1}^{n}{w_{i}^\alpha x_i}}{\sum_{i = 1}^{n} {w_{i}^\alpha}}
+}
+
+\deqn{
+C_y = \frac{\sum_{i = 1}^{n}{w_{i}^\alpha y_i}}{\sum_{i = 1}^{n} {w_{i}^\alpha}}
+}
+
+where:
+
+\itemize{
+\item{\eqn{C_x} and \eqn{C_y} are the x and y coordinates of the weighted
+centroids}
+\item{\eqn{x_i} and \eqn{y_i} are the x and y coordinates of each input
+point in a region}
+\item{\eqn{w_i} is the weight assigned to each coordinate pair \eqn{(x_i, y_i)} (\eqn{w_i > 0})}
+\item{\eqn{\alpha} is the \code{power} argument (\eqn{\alpha >= 0})}
+\item{\eqn{n} is the number of points in a region}
+}
 }

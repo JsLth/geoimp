@@ -1,6 +1,13 @@
 "%||%" <- function(x, y) if (is.null(x)) y else x
 
 
+symbols <- list(
+  info = "\u2139",
+  dot = "\u2022",
+  right = "\u2192"
+)
+
+
 as_df <- function(x) {
   if (loadable("tibble")) {
     tibble::as_tibble(x)
@@ -24,17 +31,17 @@ geoimp_abort <- function(msg,
   msg <- paste("!", msg)
 
   if (!is.null(extra)) {
-    msg <- paste0(msg, "\n\u2139 ", extra)
+    msg <- paste0(msg, "\n", symbols$info, " ", extra)
   }
 
   if (...length()) {
     dots <- c(...)
-    dots <- paste("\u2022", dots)
+    dots <- paste(symbols$dot, dots)
     dots <- paste(dots, collapse = "\n")
     msg <- paste(msg, dots, sep = "\n")
   }
 
-  .subclass <- c(.subclass, "geoimp_error")
+  .class <- c(.class, "geoimp_error")
   abort(msg, .class = .class, .call = .call, .env = .env)
 }
 
@@ -54,7 +61,10 @@ abort <- function(msg, .class = NULL, .call = sys.call(1), .env = parent.frame()
   }
 
   cat(msg, "\n", file = stderr())
-  with_options(stop(), show.error.messages = FALSE)
+  old_opts <- options(show.error.messages = FALSE)
+  on.exit(options(old_opts))
+  msg <- NULL
+  stop(msg)
 }
 
 
@@ -93,8 +103,11 @@ between <- function(x, lower, upper) {
 }
 
 
-with_options <- function(code, ...) {
-  old <- do.call(options, list(...))
-  on.exit(do.call(options, old))
-  force(code)
+gapply <- function(x, indices, fun, ...) {
+  fun <- match.fun(fun)
+  args <- list(...)
+  indices <- as.factor(indices)
+  x <- split(x, indices)
+  groups <- levels(indices)
+  .mapply(fun, dots = list(x, groups), MoreArgs = args)
 }

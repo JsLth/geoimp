@@ -1,0 +1,213 @@
+#' Weighted spatial sampling
+#' @description
+#' Take a spatial sample based on a weights dataset.
+#'
+#' @param x A spatial dataset containing either vector data (\code{sf},
+#' \code{sfc}, \code{SpatVector}) or raster data (\code{SpatRaster}). This
+#' dataset both describes the extent of the sampling area and contains the
+#' feature used to weight the sampling.
+#' @param size Number of points to sample.
+#' @param weights If \code{x} is of class \code{sf}, \code{SpatVector} or
+#' \code{SpatRaster}, specifies the column by which to weight the sampling.
+#' Can also be \code{NULL} in which case sampling will be based on the first
+#' column or layer in the dataset. If \code{x} is of class \code{sfc}, is
+#' used to specify the weights vector directly, as \code{sfc} objects contain
+#' no information about features.
+#' @param method How to generate points from sampled polygons/cells. The
+#' default, \code{"centroid"} computes the geographic center. If \code{"random"}
+#' and \code{x} is a vector dataset, performs random polygon sampling using
+#' \code{\link[sf:st_sample]{st_sample}(..., type = "random")}. If
+#' \code{"random"} and \code{x} is a raster dataset, generates uniformly
+#' distributed raster values within the cell extent using \code{\link{runif}}.
+#' Random sampling using \code{st_sample} can be very slow for larger polygons.
+#'
+#' Can also be a function taking at least one argument (the sampled
+#' points/polygons) and returning an object that can be coerced to
+#' \code{\link[sf:st_as_sfc]{sfc}}.
+#' If \code{x} is a \code{SpatRaster}, the function can take an additional
+#' argument (the weights raster passed to \code{weights}). Further optional
+#' arguments to these custom functions can be provided using \code{...}.
+#' @param replace Passed to the \code{replace} argument in
+#' \code{\link{sample}}. If \code{TRUE}, allows the sampling to select the same
+#' polygons/cells multiple times. In this case, \code{method} should be set to
+#' \code{"random"} or a custom function if sampling identical locations is
+#' not desired.
+#' @param of_largest_polygon Passed to \code{\link[sf]{st_centroid}}. Ignored
+#' if \code{method} is not \code{"centroid"}. If \code{TRUE} and \code{x}
+#' consists of multipolygons, computes the centroid only of the largest polygon.
+#' Generally, this should be \code{TRUE} to prevent sampling outside of the
+#' polygon boundaries.
+#' @param ... Further arguments passed to the custom function passed to
+#' \code{method} if a function was provided.
+#'
+#' @returns An object of class \code{sfc} containing the sampled point
+#' geometries.
+#'
+#' @export
+wt_sample <- function(x, size, weights, method = "centroid", replace = FALSE, ...) {
+  UseMethod("wt_sample")
+}
+
+
+#' @export
+#' @rdname wt_sample
+wt_sample.sfc <- function(x,
+                          size,
+                          weights,
+                          method = "centroid",
+                          replace = FALSE,
+                          of_largest_polygon = TRUE,
+                          ...) {
+  check_vector(weights, size = nrow(x))
+  wt_sample(
+    sf::st_sf(weight = weights, geometry = x, agr = "constant"),
+    size = size,
+    weights = "weight",
+    method = method,
+    replace = replace,
+    of_largest_polygon = of_largest_polygon,
+    ...
+  )
+}
+
+
+#' @export
+#' @rdname wt_sample
+wt_sample.SpatVector <- function(x,
+                                 size,
+                                 weights = NULL,
+                                 method = "centroid",
+                                 replace = FALSE,
+                                 of_largest_polygon = TRUE,
+                                 ...) {
+  wt_sample(
+    sf::st_as_sf(x),
+    size = size,
+    weights = weights,
+    method = method,
+    replace = replace,
+    of_largest_polygon = of_largest_polygon,
+    ...
+  )
+}
+
+
+#' @export
+#' @rdname wt_sample
+wt_sample.sf <- function(x,
+                         size,
+                         weights = NULL,
+                         method = "centroid",
+                         replace = FALSE,
+                         of_largest_polygon = TRUE,
+                         ...) {
+  check_vector(weights, ptype = character(), size = 1, null = TRUE)
+  x <- discard_excess_layers(x, weights)
+  check_vector(x[[1]], ptype = numeric(), size = nrow(x))
+  x[[1]] <- ifelse(x[[1]] < 0, NA, x[[1]])
+  sf::st_agr(x) <- "constant"
+
+  wt_sample_vector(
+    x,
+    size = size,
+    method = method,
+    replace = replace,
+    of_largest_polygon = of_largest_polygon,
+    ...
+  )
+}
+
+
+#' @export
+#' @rdname wt_sample
+wt_sample.SpatRaster <- function(x,
+                                 size,
+                                 weights = NULL,
+                                 method = "centroid",
+                                 replace = FALSE,
+                                 ...) {
+  x <- discard_excess_layers(x, weights)
+  x <- terra::classify(x, cbind(-Inf, 0, NA))
+
+  wt_sample_raster(
+    x,
+    size = size,
+    method = method,
+    replace = replace,
+    ...
+  )
+}
+
+
+wt_sample_vector <- function(x,
+                             size,
+                             method = "centroid",
+                             replace = FALSE,
+                             of_largest_polygon = TRUE,
+                             do_weight = TRUE,
+                             ...) {
+  weights <- if (do_weight) sf::st_drop_geometry(x)[[1]]
+  n <- nrow(x)
+  idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
+  sel <- x[idx, ]
+
+  if (identical(method, "centroid")) {
+    sel <- sf::st_centroid(sel, of_largest_polygon = of_largest_polygon)
+    sf::st_geometry(sel)
+  } else if (identical(method, "random")) {
+    sf::st_sample(sel, rep(size, nrow(x)))
+  } else if (is.function(method)) {
+    method(sel, ...)
+  } else {
+    abort_wt_sample_method()
+  }
+}
+
+
+wt_sample_raster <- function(x,
+                             size,
+                             method = "centroid",
+                             replace = FALSE,
+                             do_weight = TRUE,
+                             ...) {
+  cells <- as.data.frame(x, cells = FALSE, xy = TRUE)
+  weights <- if (do_weight) cells[[3]]
+  n <- nrow(cells)
+  idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
+  pts <- cells[idx, , drop = FALSE]
+
+  if (identical(method, "random")) {
+    # https://gis.stackexchange.com/questions/224321/randomly-generate-points-using-weights-from-raster
+    hw <- terra::res(x) / 2
+    pts$x <- runif(nrow(pts), pts$x - hw[1], pts$x + hw[1])
+    pts$y <- runif(nrow(pts), pts$y - hw[2], pts$y + hw[2])
+    df_to_sfc(pts, crs = terra::crs(x))
+  } else if (is.function(method)) {
+    args <- list(pts)
+    if (length(formals(method)) > 1) {
+      args <- c(args, x, ...)
+    }
+    sf::st_as_sfc(do.call(method, args))
+  } else if (identical(method, "centroid")) {
+    df_to_sfc(pts, crs = terra::crs(x))
+  } else {
+    abort_wt_sample_method()
+  }
+}
+
+
+wt_sample_impl <- function(x, size, weights, replace = FALSE, ...) {
+  sample.int(x, size, prob = weights, replace = replace, ...)
+}
+
+
+abort_wt_sample_method <- function(.call = sys.call(1)) {
+  geoimp_abort(
+    paste(
+      "The `method` argument must be one of \"centroid\" or \"random\",",
+      "or a custom function."
+    ),
+    extra = "See `?wt_sample` for details.",
+    .call = .call
+  )
+}
