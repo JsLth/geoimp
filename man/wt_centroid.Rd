@@ -2,22 +2,14 @@
 % Please edit documentation in R/weighted_centroid.R
 \name{wt_centroid}
 \alias{wt_centroid}
-\alias{wt_centroid.SpatVector}
-\alias{wt_centroid.sf}
-\alias{wt_centroid.sfc}
 \title{Weighted centroids}
 \usage{
 wt_centroid(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
-
-\method{wt_centroid}{SpatVector}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
-
-\method{wt_centroid}{sf}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
-
-\method{wt_centroid}{sfc}(x, grid, power = 1, of_largest_polygon = TRUE, weight_na = FALSE)
 }
 \arguments{
-\item{x}{A \code{sf} dataframe containing POINTs, MULTIPOINTs, POLYGONs
-or MULTIPOLYGONs.}
+\item{x}{A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
+containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
+\code{MULTIPOLYGON}s.}
 
 \item{grid}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
 determine the location of weighted centroids.}
@@ -61,7 +53,7 @@ where:
 centroids}
 \item{\eqn{x_i} and \eqn{y_i} are the x and y coordinates of each input
 point in a region}
-\item{\eqn{w_i} is the weight assigned to each coordinate pair \eqn{(x_i, y_i)} (\eqn{w_i > 0})}
+\item{\eqn{w_i} is the weight assigned to each coordinate pair \eqn{x_i, y_i} (\eqn{w_i > 0})}
 \item{\eqn{\alpha} is the \code{power} argument (\eqn{\alpha >= 0})}
 \item{\eqn{n} is the number of points in a region}
 }

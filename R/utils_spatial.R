@@ -2,7 +2,7 @@ crop_any <- function(x, psu) {
   if (is_spatial_raster(x)) {
     x <- terra::crop(x, terra::vect(psu), mask = TRUE)
   } else if (is_sf(x)) {
-    sf::st_intersection(x, sf::st_as_sfc(psu))
+    suppressWarnings(sf::st_intersection(x, sf::st_geometry(psu)))
   } else if (is_spatial_vector(x)) {
     terra::intersect(x, terra::vect(psu))
   } else {
@@ -59,6 +59,23 @@ discard_excess_layers <- function(x, lyr, env = parent.frame()) {
 
 df_to_sfc <- function(x, coords = c("x", "y"), crs = NULL) {
   sf::st_geometry(sf::st_as_sf(x, coords = coords, crs = crs))
+}
+
+
+crs <- function(x) {
+  if (is_sf(x)) {
+    sf::st_crs(x)
+  } else {
+    terra::crs(x)
+  }
+}
+
+
+as_spatvect <- function(x, ...) {
+  if (is_sf(x)) {
+    x <- terra::vect(x, ...)
+  }
+  x
 }
 
 

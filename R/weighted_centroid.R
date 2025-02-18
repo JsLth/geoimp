@@ -1,17 +1,25 @@
 #' Weighted centroids
 #' @description
 #' Computes a weighted centroid of a polygon or a set of points. The location
-#' of a weighted centroid depends on the attributes of an underlying grid
-#' dataset.
+#' of a weighted centroid depends on the attributes of an underlying spatial
+#' weights dataset.
 #'
-#' @param x A \code{sf} dataframe containing POINTs, MULTIPOINTs, POLYGONs
-#' or MULTIPOLYGONs.
-#' @param grid A \code{\link[terra:rast]{SpatRaster}} containing weights to
+#' @param x A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
+#' containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
+#' \code{MULTIPOLYGON}s.
+#' @param weights A \code{\link[terra:rast]{SpatRaster}} containing weights to
 #' determine the location of weighted centroids.
 #' @param power Numeric value that scales the impact of weighting. If
 #' \code{power = 0}, computes unweighted centroids. If \code{power = 1}
 #' (the default), computes normal weighted centroids. Otherwise, the
-#' pull force towards high values in \code{grid} is increased or decreased.
+#' pull force towards high values in \code{weights} is increased or decreased.
+#' @param reg_threshold If \code{weights} is a vector dataset, determines the
+#' number of data points in \code{weights} (per polygon) below which to replace
+#' the existing points with a regularized point grid. This is useful if the
+#' polygons are too large to be reasonably represented by a centroid. If
+#' \code{0}, disables regularization.
+#' @param reg_n If \code{reg_threshold} is greater than 0, specifies
+#' approximately how many points the regular grid should consist of.
 #' @param of_largest_polygon If \code{TRUE} and \code{x} contains
 #' \code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
 #' Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.
@@ -40,14 +48,16 @@
 #'  centroids}
 #'  \item{\eqn{x_i} and \eqn{y_i} are the x and y coordinates of each input
 #'  point in a region}
-#'  \item{\eqn{w_i} is the weight assigned to each coordinate pair \eqn{(x_i, y_i)} (\eqn{w_i > 0})}
+#'  \item{\eqn{w_i} is the weight assigned to each coordinate pair \eqn{x_i, y_i} (\eqn{w_i > 0})}
 #'  \item{\eqn{\alpha} is the \code{power} argument (\eqn{\alpha >= 0})}
 #'  \item{\eqn{n} is the number of points in a region}
 #' }
 #'
 wt_centroid <- function(x,
-                        grid,
+                        weights,
                         power = 1,
+                        reg_threshold = 10,
+                        reg_n = 100,
                         of_largest_polygon = TRUE,
                         weight_na = FALSE) {
   UseMethod("wt_centroid")
@@ -56,14 +66,17 @@ wt_centroid <- function(x,
 
 #' @rdname wt_centroid
 #' @export
+#' @noRd
 wt_centroid.SpatVector <- function(x,
-                                   grid,
+                                   weights,
                                    power = 1,
+                                   reg_threshold = 10,
+                                   reg_n = 100,
                                    of_largest_polygon = TRUE,
                                    weight_na = FALSE) {
   terra::vect(wt_centroid(
     sf::st_as_sf(x),
-    grid,
+    weights,
     power = power,
     of_largest_polygon = of_largest_polygon,
     weight_na = weight_na
@@ -74,15 +87,18 @@ wt_centroid.SpatVector <- function(x,
 
 #' @rdname wt_centroid
 #' @export
+#' @noRd
 wt_centroid.sf <- function(x,
-                           grid,
+                           weights,
                            power = 1,
+                           reg_threshold = 10,
+                           reg_n = 100,
                            of_largest_polygon = TRUE,
                            weight_na = FALSE) {
   x_df <- sf::st_drop_geometry(x)
   cent <- wt_centroid(
     sf::st_geometry(x),
-    grid,
+    weights,
     power = power,
     of_largest_polygon = of_largest_polygon,
     weight_na = weight_na
@@ -93,9 +109,12 @@ wt_centroid.sf <- function(x,
 
 #' @rdname wt_centroid
 #' @export
+#' @noRd
 wt_centroid.sfc <- function(x,
-                            grid,
+                            weights,
                             power = 1,
+                            reg_threshold = 10,
+                            reg_n = 100,
                             of_largest_polygon = TRUE,
                             weight_na = FALSE) {
   check_geometry_type(x, c(points(), polygons()))
@@ -105,14 +124,16 @@ wt_centroid.sfc <- function(x,
   }
 
   if (all(sf::st_is(x, points()))) {
-    wt_centroid_single(x, grid, weight_na = weight_na)
+    wt_centroid_single(x, weights, weight_na = weight_na)
   } else if (all(sf::st_is(x, polygons()))) {
     x_list <- split(x, seq_len(NROW(x)))
     out <- lapply(
       x_list,
       wt_centroid_single,
-      grid = grid,
+      weights = weights,
       power = power,
+      reg_threshold = reg_threshold,
+      reg_n = reg_n,
       weight_na = weight_na
     )
     do.call(c, out)
@@ -120,18 +141,33 @@ wt_centroid.sfc <- function(x,
 }
 
 
-wt_centroid_single <- function(x, grid, power = power, weight_na = FALSE) {
+wt_centroid_single <- function(x,
+                               weights,
+                               power = 1,
+                               reg_threshold = 10,
+                               reg_n = 100,
+                               weight_na = FALSE) {
   x_terra <- terra::vect(x)
-  grid <- terra::crop(grid, x_terra, mask = TRUE)
+  weights <- terra::vect(crop_any(weights, x))
 
-  if (all(sf::st_is(x, polygons()))) {
-    cells <- as.data.frame(grid, xy = TRUE)
-    cells <- sf::st_as_sf(cells, coords = c("x", "y"), crs = terra::crs(grid))
+  if (is_spatial_vector(weights) && nrow(weights) < reg_threshold) {
+    x_terra <- terra::spatSample(x_terra, size = reg_n, method = "regular")
+  }
+
+  if (identical(terra::geomtype(x_terra), "polygons")) {
+    if (is_spatial_vector(weights)) {
+      cent <- terra::centroids(as_spatvect(weights))
+      cells <- as.data.frame(cent, geom = "xy")
+    } else {
+      cells <- as.data.frame(weights, xy = TRUE)
+    }
+
+    cells <- sf::st_as_sf(cells, coords = c("x", "y"), crs = crs(weights))
     pts <- sf::st_geometry(cells)
     wts <- cells[[1]]
   } else {
-    pts <- x
-    wts <- terra::extract(grid, x_terra)[[2]]
+    pts <- sf::st_as_sf(x_terra)
+    wts <- terra::extract(weights, x_terra)[[2]]
   }
 
   wt_centroid_impl(pts, wts, power = power, weight_na = weight_na)
@@ -148,7 +184,7 @@ wt_centroid_impl <- function(pts, wts = NULL, power = 1, weight_na = FALSE) {
     total <- length(x)
   } else {
     wts <- replace(wts, is.na(wts), as.numeric(weight_na))
-    total <- sum(wts ^ power)
+    total <- try(sum(wts ^ power))
   }
 
   sf::st_sfc(
@@ -158,6 +194,7 @@ wt_centroid_impl <- function(pts, wts = NULL, power = 1, weight_na = FALSE) {
     )),
     crs = sf::st_crs(pts)
   )
+
 }
 
 
