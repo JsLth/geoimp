@@ -15,3 +15,9 @@ Roxygen: list(markdown = TRUE)
 Imports: 
     httr2,
     terra
+Depends: 
+    R (>= 2.10)
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
