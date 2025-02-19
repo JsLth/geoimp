@@ -35,7 +35,7 @@ respondents <- wt_sample(crop(bel_pop, vect(bel_lau)), size = 2000, power = 0.5)
 places <- st_join(
   sf::st_sf(geometry = respondents),
   bel_lau,
-  join = st_within
+  join = st_nearest_feature
 )$LAU_NAME
 
 # Simulate place type perceptions
@@ -47,7 +47,7 @@ subj_places <- case_when(
   pop >= 1000 ~ place_types[4]
 )
 i <- sample(seq_along(subj_places), 2000, replace = TRUE, prob = pop ^ 0.8)
-ordered(subj_places[i], levels = place_types)
+subj_places <- ordered(subj_places[i], levels = place_types)
 
 
 # Simulate internet access variable
@@ -89,7 +89,7 @@ i <- sample(seq_along(wifi_use), 2000, replace = TRUE, prob = wifi ^ 0.7)
 wifi_use <- ordered(wifi_use[i], levels = internet_use)
 
 synth <- tibble(
-  internet_use = wifi_use,
+  internet_pol = wifi_use,
   place_cat = subj_places,
   location = places
 )
