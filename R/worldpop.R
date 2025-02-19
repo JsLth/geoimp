@@ -96,6 +96,10 @@ wp_meta <- function(id = NULL,
     id = id
   )
 
+  if (!nrow(meta)) {
+    geoimp_abort("The requested query does not identify any Worldpop dataset.")
+  }
+
   if (identical(year, "latest")) {
     year <- max(as.numeric(meta$popyear))
   }
@@ -132,15 +136,26 @@ wp_data <- function(country = NULL,
     project = project
   )
 
-  if (nrow(meta) > 1) {
+  # Worldpop offers multiple formats. This condition makes sure that
+  # only the tif file is downloaded as the other possible formats are harder
+  # to handle
+  if (nrow(meta) > 1 && anyDuplicated(meta$id) == nrow(meta)) {
+    meta <- meta[is_file_ext(meta$files, "tif"), ]
+    file <- meta$files
+  } else if (nrow(meta) == 1) {
+    file <- meta$files[[1]]
+    file <- file[is_file_ext(file, "tif")]
+  } else if (nrow(meta) > 1) {
     geoimp_abort(
       "More than one dataset selected.",
-      extra = "Try passing a specific `id` instead."
+      "Try passing a specific `id` instead."
+    )
+  } else {
+    geoimp_abort(
+      "The requested filters do not identify any .tif files.",
+      "Maybe try a different category or project."
     )
   }
-
-  file <- meta$files[[1]]
-  file <- file[grepl("\\.tif$", file)]
 
   if (is.null(path)) {
     terra::rast(file)

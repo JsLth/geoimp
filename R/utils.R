@@ -111,3 +111,8 @@ gapply <- function(x, indices, fun, ...) {
   groups <- levels(indices)
   .mapply(fun, dots = list(x, groups), MoreArgs = args)
 }
+
+
+is_file_ext <- function(x, ext) {
+  grepl(sprintf("\\.%s$", ext), x)
+}
