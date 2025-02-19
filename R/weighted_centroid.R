@@ -13,10 +13,13 @@
 #' sampling (see \code{reg_threshold}).
 #' @param weights A \code{\link[terra:rast]{SpatRaster}} containing weights to
 #' determine the location of weighted centroids.
-#' @param power Numeric value that scales the impact of weighting. If
-#' \code{power = 0}, computes unweighted centroids. If \code{power = 1}
-#' (the default), computes normal weighted centroids. Otherwise, the
-#' pull force towards high values in \code{weights} is increased or decreased.
+#' @param power Numeric value that scales the impact of weighting.
+#' \itemize{
+#'  \item{\code{power = 0} computes unweighted centroids}
+#'  \item{\code{0 < power < 1} reduces the impact of weighting}
+#'  \item{\code{power = 1} computes normal weighted centroids}
+#'  \item{\code{power > 1} increases the impact of weighting}
+#' }
 #' @param reg_threshold If \code{weights} is a vector dataset, determines the
 #' number of data points in \code{weights} (per polygon) below which to replace
 #' the existing points with a regularized point grid. This is useful if the

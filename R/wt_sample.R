@@ -7,26 +7,34 @@
 #' dataset both describes the extent of the sampling area and contains the
 #' feature used to weight the sampling.
 #' @param size Number of points to sample.
+#' @param power Numeric value that scales the impact of weighting.
+#' \itemize{
+#'  \item{\code{power = 0} draws an unweighted sample}
+#'  \item{\code{0 < power < 1} reduces the impact of weighting}
+#'  \item{\code{power = 1} draws normal weighted sample}
+#'  \item{\code{power > 1} increases the impact of weighting}
+#' }
 #' @param weights If \code{x} is of class \code{sf}, \code{SpatVector} or
 #' \code{SpatRaster}, specifies the column by which to weight the sampling.
 #' Can also be \code{NULL} in which case sampling will be based on the first
 #' column or layer in the dataset. If \code{x} is of class \code{sfc}, is
 #' used to specify the weights vector directly, as \code{sfc} objects contain
 #' no information about features.
-#' @param method How to generate points from sampled polygons/cells. The
-#' default, \code{"centroid"} computes the geographic center. If \code{"random"}
-#' and \code{x} is a vector dataset, performs random polygon sampling using
-#' \code{\link[sf:st_sample]{st_sample}(..., type = "random")}. If
-#' \code{"random"} and \code{x} is a raster dataset, generates uniformly
-#' distributed raster values within the cell extent using \code{\link{runif}}.
-#' Random sampling using \code{st_sample} can be very slow for larger polygons.
-#'
-#' Can also be a function taking at least one argument (the sampled
-#' points/polygons) and returning an object that can be coerced to
-#' \code{\link[sf:st_as_sfc]{sfc}}.
-#' If \code{x} is a \code{SpatRaster}, the function can take an additional
-#' argument (the weights raster passed to \code{weights}). Further optional
-#' arguments to these custom functions can be provided using \code{...}.
+#' @param method How to generate points from sampled polygons/cells.
+#' \itemize{
+#'  \item{\code{"centroid"} (default) computes the geographic center}
+#'  \item{\code{"random"} performs random polygon sampling. If \code{x} is a
+#'  vector dataset, uses \code{\link[sf:st_sample]{st_sample}(..., type = "random")}.
+#'  Can be very slow for larger polygons. If \code{x} is a raster dataset,
+#'  generates uniformly distributed raster values with the cell extent using
+#' \code{\link{runif}}}
+#'  \item{Can also be a function taking at least one argument (the sampled
+#'  points/polygons) and returning an object that can be coerced to
+#'  \code{\link[sf:st_as_sfc]{sfc}}.
+#'  If \code{x} is a \code{SpatRaster}, the function can take an additional
+#'  argument (the weights raster passed to \code{weights}). Further optional
+#'  arguments to these custom functions can be provided using \code{...}.}
+#' }
 #' @param replace Passed to the \code{replace} argument in
 #' \code{\link{sample}}. If \code{TRUE}, allows the sampling to select the same
 #' polygons/cells multiple times. In this case, \code{method} should be set to
@@ -44,7 +52,13 @@
 #' geometries.
 #'
 #' @export
-wt_sample <- function(x, size, weights, method = "centroid", replace = FALSE, ...) {
+wt_sample <- function(x,
+                      size,
+                      power = 1,
+                      weights,
+                      method = "centroid",
+                      replace = FALSE,
+                      ...) {
   UseMethod("wt_sample")
 }
 
@@ -53,6 +67,7 @@ wt_sample <- function(x, size, weights, method = "centroid", replace = FALSE, ..
 #' @rdname wt_sample
 wt_sample.sfc <- function(x,
                           size,
+                          power = 1,
                           weights,
                           method = "centroid",
                           replace = FALSE,
@@ -62,6 +77,7 @@ wt_sample.sfc <- function(x,
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,
+    power = power,
     weights = "weight",
     method = method,
     replace = replace,
@@ -75,6 +91,7 @@ wt_sample.sfc <- function(x,
 #' @rdname wt_sample
 wt_sample.SpatVector <- function(x,
                                  size,
+                                 power = 1,
                                  weights = NULL,
                                  method = "centroid",
                                  replace = FALSE,
@@ -83,6 +100,7 @@ wt_sample.SpatVector <- function(x,
   wt_sample(
     sf::st_as_sf(x),
     size = size,
+    power = power,
     weights = weights,
     method = method,
     replace = replace,
@@ -96,6 +114,7 @@ wt_sample.SpatVector <- function(x,
 #' @rdname wt_sample
 wt_sample.sf <- function(x,
                          size,
+                         power = 1,
                          weights = NULL,
                          method = "centroid",
                          replace = FALSE,
@@ -110,6 +129,7 @@ wt_sample.sf <- function(x,
   wt_sample_vector(
     x,
     size = size,
+    power = power,
     method = method,
     replace = replace,
     of_largest_polygon = of_largest_polygon,
@@ -122,6 +142,7 @@ wt_sample.sf <- function(x,
 #' @rdname wt_sample
 wt_sample.SpatRaster <- function(x,
                                  size,
+                                 power = 1,
                                  weights = NULL,
                                  method = "centroid",
                                  replace = FALSE,
@@ -132,6 +153,7 @@ wt_sample.SpatRaster <- function(x,
   wt_sample_raster(
     x,
     size = size,
+    power = power,
     method = method,
     replace = replace,
     ...
@@ -141,12 +163,13 @@ wt_sample.SpatRaster <- function(x,
 
 wt_sample_vector <- function(x,
                              size,
+                             power = 1,
                              method = "centroid",
                              replace = FALSE,
                              of_largest_polygon = TRUE,
                              do_weight = TRUE,
                              ...) {
-  weights <- if (do_weight) sf::st_drop_geometry(x)[[1]]
+  weights <- if (do_weight) sf::st_drop_geometry(x)[[1]] ^ power
   n <- nrow(x)
   idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
   sel <- x[idx, ]
@@ -166,12 +189,13 @@ wt_sample_vector <- function(x,
 
 wt_sample_raster <- function(x,
                              size,
+                             power = 1,
                              method = "centroid",
                              replace = FALSE,
                              do_weight = TRUE,
                              ...) {
   cells <- as.data.frame(x, cells = FALSE, xy = TRUE)
-  weights <- if (do_weight) cells[[3]]
+  weights <- if (do_weight) cells[[3]] ^ power
   n <- nrow(cells)
   idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
   pts <- cells[idx, , drop = FALSE]
