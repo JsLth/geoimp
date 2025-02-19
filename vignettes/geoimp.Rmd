@@ -17,3 +17,21 @@ knitr::opts_chunk$set(
 ```{r setup}
 library(geoimp)
 ```
+
+
+* W1: Place of residence
+* Q2: Please describe the place where you live 
+* Q62: How often do you use the internet to stay informed about politics?
+
+```{r}
+synth
+```
+
+
+```{r}
+library(photon)
+
+photon <- new_photon(path = tempdir(), country = "Belgium", quiet = TRUE)
+photon$start()
+```
+
