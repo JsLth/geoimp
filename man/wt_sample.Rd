@@ -8,43 +8,17 @@
 \alias{wt_sample.SpatRaster}
 \title{Weighted spatial sampling}
 \usage{
-wt_sample(
-  x,
-  size,
-  power = 1,
-  weights,
-  method = "centroid",
-  replace = FALSE,
-  ...
-)
+wt_sample(x, size, weights, ...)
 
-\method{wt_sample}{sfc}(
-  x,
-  size,
-  power = 1,
-  weights,
-  method = "centroid",
-  replace = FALSE,
-  of_largest_polygon = TRUE,
-  ...
-)
+\method{wt_sample}{sfc}(x, size, weights, ...)
 
-\method{wt_sample}{SpatVector}(
-  x,
-  size,
-  power = 1,
-  weights = NULL,
-  method = "centroid",
-  replace = FALSE,
-  of_largest_polygon = TRUE,
-  ...
-)
+\method{wt_sample}{SpatVector}(x, size, weights = NULL, ...)
 
 \method{wt_sample}{sf}(
   x,
   size,
-  power = 1,
   weights = NULL,
+  power = 1,
   method = "centroid",
   replace = FALSE,
   of_largest_polygon = TRUE,
@@ -69,6 +43,17 @@ feature used to weight the sampling.}
 
 \item{size}{Number of points to sample.}
 
+\item{weights}{If \code{x} is of class \code{sf}, \code{SpatVector} or
+\code{SpatRaster}, specifies the column by which to weight the sampling.
+Can also be \code{NULL} in which case sampling will be based on the first
+column or layer in the dataset. If \code{x} is of class \code{sfc}, is
+used to specify the weights vector directly, as \code{sfc} objects contain
+no information about features.}
+
+\item{...}{If \code{x} is of class \code{sf}, further arguments passed to
+the custom function passed to \code{method} if a function was provided.
+Otherwise, arguments passed to \code{st_sample.sf}.}
+
 \item{power}{Numeric value that scales the impact of weighting.
 \itemize{
 \item{\code{power = 0} draws an unweighted sample}
@@ -76,13 +61,6 @@ feature used to weight the sampling.}
 \item{\code{power = 1} draws normal weighted sample}
 \item{\code{power > 1} increases the impact of weighting}
 }}
-
-\item{weights}{If \code{x} is of class \code{sf}, \code{SpatVector} or
-\code{SpatRaster}, specifies the column by which to weight the sampling.
-Can also be \code{NULL} in which case sampling will be based on the first
-column or layer in the dataset. If \code{x} is of class \code{sfc}, is
-used to specify the weights vector directly, as \code{sfc} objects contain
-no information about features.}
 
 \item{method}{How to generate points from sampled polygons/cells.
 \itemize{
@@ -105,9 +83,6 @@ arguments to these custom functions can be provided using \code{...}.}
 polygons/cells multiple times. In this case, \code{method} should be set to
 \code{"random"} or a custom function if sampling identical locations is
 not desired.}
-
-\item{...}{Further arguments passed to the custom function passed to
-\code{method} if a function was provided.}
 
 \item{of_largest_polygon}{Passed to \code{\link[sf]{st_centroid}}. Ignored
 if \code{method} is not \code{"centroid"}. If \code{TRUE} and \code{x}

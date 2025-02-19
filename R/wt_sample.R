@@ -45,43 +45,27 @@
 #' consists of multipolygons, computes the centroid only of the largest polygon.
 #' Generally, this should be \code{TRUE} to prevent sampling outside of the
 #' polygon boundaries.
-#' @param ... Further arguments passed to the custom function passed to
-#' \code{method} if a function was provided.
+#' @param ... If \code{x} is of class \code{sf}, further arguments passed to
+#' the custom function passed to \code{method} if a function was provided.
+#' Otherwise, arguments passed to \code{st_sample.sf}.
 #'
 #' @returns An object of class \code{sfc} containing the sampled point
 #' geometries.
 #'
 #' @export
-wt_sample <- function(x,
-                      size,
-                      power = 1,
-                      weights,
-                      method = "centroid",
-                      replace = FALSE,
-                      ...) {
+wt_sample <- function(x, size, weights, ...) {
   UseMethod("wt_sample")
 }
 
 
 #' @export
 #' @rdname wt_sample
-wt_sample.sfc <- function(x,
-                          size,
-                          power = 1,
-                          weights,
-                          method = "centroid",
-                          replace = FALSE,
-                          of_largest_polygon = TRUE,
-                          ...) {
+wt_sample.sfc <- function(x, size, weights, ...) {
   check_vector(weights, size = nrow(x))
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,
     power = power,
-    weights = "weight",
-    method = method,
-    replace = replace,
-    of_largest_polygon = of_largest_polygon,
     ...
   )
 }
@@ -89,14 +73,7 @@ wt_sample.sfc <- function(x,
 
 #' @export
 #' @rdname wt_sample
-wt_sample.SpatVector <- function(x,
-                                 size,
-                                 power = 1,
-                                 weights = NULL,
-                                 method = "centroid",
-                                 replace = FALSE,
-                                 of_largest_polygon = TRUE,
-                                 ...) {
+wt_sample.SpatVector <- function(x, size, weights = NULL, ...) {
   wt_sample(
     sf::st_as_sf(x),
     size = size,
@@ -114,8 +91,8 @@ wt_sample.SpatVector <- function(x,
 #' @rdname wt_sample
 wt_sample.sf <- function(x,
                          size,
-                         power = 1,
                          weights = NULL,
+                         power = 1,
                          method = "centroid",
                          replace = FALSE,
                          of_largest_polygon = TRUE,
