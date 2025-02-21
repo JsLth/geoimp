@@ -18,6 +18,8 @@ Imports:
 Depends: 
     R (>= 2.10)
 Suggests: 
+    ggplot2,
+    giscoR,
     knitr,
     rmarkdown
 VignetteBuilder: knitr

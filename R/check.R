@@ -19,7 +19,6 @@ check_vector <- function(x,
   if (is.null(x) && null) return()
   cond <- is.atomic(x) && identical(mode(x), mode(ptype))
   if (!is.null(ptype) && !cond) {
-    browser()
     geoimp_abort(
       sprintf(
         "%s must be an atomic vector of type %s, not %s.",
