@@ -26,7 +26,7 @@
 #'  \item{\code{"random"} performs random polygon sampling. If \code{x} is a
 #'  vector dataset, uses \code{\link[sf:st_sample]{st_sample}(..., type = "random")}.
 #'  Can be very slow for larger polygons. If \code{x} is a raster dataset,
-#'  generates uniformly distributed raster values with the cell extent using
+#'  generates uniformly distributed raster values within the cell extent using
 #' \code{\link{runif}}}
 #'  \item{Can also be a function taking at least one argument (the sampled
 #'  points/polygons) and returning an object that can be coerced to
