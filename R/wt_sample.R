@@ -108,11 +108,6 @@ wt_sample.SpatVector <- function(x, size, weights = NULL, ...) {
   wt_sample(
     sf::st_as_sf(x),
     size = size,
-    power = power,
-    weights = weights,
-    method = method,
-    replace = replace,
-    of_largest_polygon = of_largest_polygon,
     ...
   )
 }
