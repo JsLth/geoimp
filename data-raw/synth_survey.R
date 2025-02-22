@@ -37,6 +37,15 @@ places <- st_join(
   bel_lau,
   join = st_nearest_feature
 )$LAU_NAME
+places <- case_match(
+  places,
+  "Opzullik" ~ "Silly",
+  "Jurbeke" ~ "Jurbise",
+  "Perwijs (Nijvel)" ~ "Perwez",
+  "Celles (Doornik)" ~ "Celles",
+  "Genepiën" ~ "Genappe",
+  .default = places
+)
 
 # Simulate place type perceptions
 pop <- terra::extract(bel_pop, vect(respondents))[[2]]
