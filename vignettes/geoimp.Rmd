@@ -16,6 +16,8 @@ knitr::opts_chunk$set(
 
 ```{r setup}
 library(geoimp)
+library(sf)
+library(giscoR)
 ```
 
 
@@ -28,10 +30,39 @@ synth
 ```
 
 
-```{r}
+```{r, eval=FALSE}
 library(photon)
 
 photon <- new_photon(path = tempdir(), country = "Belgium", quiet = TRUE)
 photon$start()
+locs <- st_geometry(geocode(synth$location)) |> st_transform(3035)
+synth <- st_sf(synth, geometry = locs)
 ```
 
+```{r eval=TRUE, echo=FALSE}
+coords <- read.csv(system.file("inst/synth_coords.csv", package = "geoimp"))
+locs <- st_geometry(st_sf(coords, coords = c("X", "Y"), crs = 3035)) |> st_transform(3035)
+synth <- st_sf(synth, geometry = locs)
+synth
+```
+
+```{r}
+nrow(st_difference(synth))
+```
+
+
+```{r}
+bel_lau <- giscoR::gisco_get_lau(country = "BE", year = 2021)
+plot(st_geometry(bel_lau))
+plot(st_geometry(synth), pch = 16, cex = 0.5, add = TRUE)
+```
+
+As you can see, most geocoded locations are placed right at the center of the municipalities. In some cases, they are also placed at the border or somewhere else. This happens when the geocoder assigns the municipality name to some place inside the municipality instead of the municipality boundaries. The exact locations will hence vary depending on the geocoder used. In any case, the synth dataset, just as many other survey datasets, can only be *inaccurately geocoded*. 
+
+There are (at least) three reasons why inaccurate geocoding is a problem in spatial analysis:
+
+* Visually, we can only discern around 500 locations although the dataset contains 2000 locations. This leads not only to a drastic loss of information, it can (in the worst case) even produce biases where a much lower sample size is assumed based on the visualizations.
+
+* Practically, many of the locations have a distance of zero towards each other. This is especially problematic when working with distance-based tools and methods from spatial analysis, such as spatial weights matrices, spatial regression, geographically weighted regression, cluster detection, interpolation, street routing, or simply linking respondent locations to their geographic context (say, their distances to the nearest hospital).
+
+* Theoretically, respondent locations are biased towards the center of their administrative district. Generally, but also with regards to methodological problems like the MAUP (modifiable areal unit problem), this is likely not where people in the area live let alone the respondents. Depending on the size of the areal unit and what you want to do with the data, this can be a serious issue.

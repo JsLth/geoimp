@@ -51,7 +51,7 @@ ghsl_data <- function(id,
   tempf <- tempfile(fileext = ".zip")
   zip_path <- httr2::req_perform(req, path = tempf)$body
   files <- utils::unzip(zip_path, list = TRUE)$Name
-  tif_file <- files[grepl("\\.tif$", files)]
+  tif_file <- files[is_file_ext(files, "tif")]
   tif_file <- utils::unzip(zip_path, files = tif_file, exdir = tempdir())
 
   if (!is.null(path)) {

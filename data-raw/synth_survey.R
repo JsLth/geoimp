@@ -36,16 +36,16 @@ places <- st_join(
   sf::st_sf(geometry = respondents),
   bel_lau,
   join = st_nearest_feature
-)$LAU_NAME
-places <- case_match(
-  places,
-  "Opzullik" ~ "Silly",
-  "Jurbeke" ~ "Jurbise",
-  "Perwijs (Nijvel)" ~ "Perwez",
-  "Celles (Doornik)" ~ "Celles",
-  "Genepiën" ~ "Genappe",
-  .default = places
-)
+)$LAU_NAME |>
+  case_match(
+    "Opzullik" ~ "Silly",
+    "Jurbeke" ~ "Jurbise",
+    "Perwijs (Nijvel)" ~ "Perwez",
+    "Celles (Doornik)" ~ "Celles",
+    "Genepiën" ~ "Genappe",
+    .default = places
+  ) |>
+  iconv(to = "ASCII//TRANSLIT")
 
 # Simulate place type perceptions
 pop <- terra::extract(bel_pop, vect(respondents))[[2]]
