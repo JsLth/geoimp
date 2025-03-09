@@ -93,6 +93,7 @@ wt_sample <- function(x, size, weights, ...) {
 #' @rdname wt_sample
 wt_sample.sfc <- function(x, size, weights, ...) {
   check_vector(weights, size = nrow(x))
+  browser()
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,

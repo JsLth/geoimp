@@ -103,16 +103,25 @@ between <- function(x, lower, upper) {
 }
 
 
-gapply <- function(x, indices, fun, ...) {
+gapply <- function(x, indices, fun, pid = NULL, ...) {
   fun <- match.fun(fun)
+  fun_progress <- function(x, group, ...) {
+    if (!is.null(pid)) cli::cli_progress_update(id = pid)
+    fun(x, ...)
+  }
   args <- list(...)
   indices <- as.factor(indices)
   x <- split(x, indices)
   groups <- levels(indices)
-  .mapply(fun, dots = list(x, groups), MoreArgs = args)
+  .mapply(fun_progress, dots = list(x, groups), MoreArgs = args)
 }
 
 
 is_file_ext <- function(x, ext) {
   grepl(sprintf("\\.%s$", ext), x)
+}
+
+
+pbar_fmt <- function() {
+  "{cli::pb_current}/{cli::pb_total} {cli::pb_bar} | {cli::pb_eta_str}"
 }

@@ -112,7 +112,8 @@ wt_strata <- function(x,
                       void_threshold = FALSE,
                       reuse_weights = TRUE,
                       smooth = FALSE,
-                      smooth_opts = list()) {
+                      smooth_opts = list(),
+                      progress = TRUE) {
   UseMethod("wt_strata")
 }
 
@@ -130,7 +131,8 @@ wt_strata.SpatVector <- function(x,
                                  void_threshold = FALSE,
                                  reuse_weights = TRUE,
                                  smooth = FALSE,
-                                 smooth_opts = list()) {
+                                 smooth_opts = list(),
+                                 progress = TRUE) {
   x <- sf::st_as_sf(x)
   args <- as.list(environment())
   terra::vect(do.call(wt_strata, args))
@@ -150,7 +152,8 @@ wt_strata.sf <- function(x,
                          void_threshold = FALSE,
                          reuse_weights = TRUE,
                          smooth = FALSE,
-                         smooth_opts = list()) {
+                         smooth_opts = list(),
+                         progress = TRUE) {
   args <- as.list(environment())
   x_df <- sf::st_drop_geometry(x)
   args$x <- sf::st_geometry(x)
@@ -171,7 +174,8 @@ wt_strata.sfc <- function(x,
                           void_threshold = FALSE,
                           reuse_weights = TRUE,
                           smooth = FALSE,
-                          smooth_opts = list()) {
+                          smooth_opts = list(),
+                          progress = TRUE) {
   check_class(weights, c(vector_obj(), raster_obj()))
   check_length(ssu, nrow(x), null = TRUE)
   check_named(lookup, null = TRUE)
@@ -226,6 +230,13 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
+  pid <- if (isTRUE(progress)) {
+    cli::cli_progress_bar(
+      format = sprintf("Geoimputing PSU %s", pbar_fmt()),
+      total = length(x)
+    )
+  }
+
   ids <- ids %||% seq_along(x)
   imp <- gapply(
     x,
@@ -237,6 +248,7 @@ wt_strata.sfc <- function(x,
     adj_threshold = adj_threshold,
     void_threshold = void_threshold,
     reuse_weights = reuse_weights,
+    pid = pid,
     ...
   )
 
@@ -256,7 +268,7 @@ wt_strata_psu <- function(psu,
 
   if (is.null(ssu)) {
     # single-stage sampling
-    wt_sample(psu, size = 1, weights = weights, ...)
+    wt_sample(weights, size = 1, ...)
   } else {
     # two-stage sampling
     gapply(
