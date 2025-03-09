@@ -96,7 +96,6 @@ wt_sample.sfc <- function(x, size, weights, ...) {
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,
-    power = power,
     ...
   )
 }
