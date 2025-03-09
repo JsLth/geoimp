@@ -198,6 +198,14 @@ wt_strata.sfc <- function(x,
     )
   }
 
+  if (!is.null(ssu) && !all(ssu) %in% names(lookup)) {
+    geoimp_abort(
+      "Not all values of `ssu` are present in the lookup table.",
+      "`wt_strata` does not know how to handle the undefined values in `ssu`.",
+      "Make sure to include all values in `ssu` in the names of your lookup table."
+    )
+  }
+
   if (is_spatial_vector(weights)) {
     check_geometry_type(weights, polygons())
   } else {
