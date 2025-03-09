@@ -128,6 +128,7 @@ wt_strata.SpatVector <- function(x,
                                  ids = NULL,
                                  adj_threshold = FALSE,
                                  void_threshold = FALSE,
+                                 reuse_weights = TRUE,
                                  smooth = FALSE,
                                  smooth_opts = list()) {
   x <- sf::st_as_sf(x)
@@ -147,6 +148,7 @@ wt_strata.sf <- function(x,
                          ids = NULL,
                          adj_threshold = FALSE,
                          void_threshold = FALSE,
+                         reuse_weights = TRUE,
                          smooth = FALSE,
                          smooth_opts = list()) {
   args <- as.list(environment())
@@ -167,6 +169,7 @@ wt_strata.sfc <- function(x,
                           ids = NULL,
                           adj_threshold = FALSE,
                           void_threshold = FALSE,
+                          reuse_weights = TRUE,
                           smooth = FALSE,
                           smooth_opts = list()) {
   check_class(weights, c(vector_obj(), raster_obj()))
