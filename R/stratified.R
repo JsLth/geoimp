@@ -223,7 +223,17 @@ wt_strata.sfc <- function(x,
 
     # exchange point geometries in x with polygon geometries in psu
     contains_x <- sf::st_contains(psu, x, sparse = TRUE)
-    x <- sf::st_geometry(psu[unlist(t(contains_x)), ])
+    new_geoms <- sf::st_geometry(psu[unlist(t(contains_x)), ])
+
+    if (length(new_geoms) != new_geoms) {
+      geoimp_abort(c(
+        "Points in `x` are not fully within `psu`.",
+        "This means that some points in `x` fall outside of any boundaries in `psu`.",
+        "Maybe try `wt_strata(psu[st_nearest_feature(x, psu)])`?"
+      ))
+    }
+
+    x <- new_geoms
   }
 
   if (isTRUE(smooth) && is_spatial_raster(weights)) {
