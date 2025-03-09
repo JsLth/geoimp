@@ -239,6 +239,8 @@ wt_strata.sfc <- function(x,
     reuse_weights = reuse_weights,
     ...
   )
+
+  do.call(c, imp)
 }
 
 
