@@ -177,7 +177,7 @@ wt_strata.sfc <- function(x,
                           smooth_opts = list(),
                           progress = TRUE) {
   check_class(weights, c(vector_obj(), raster_obj()))
-  check_length(ssu, nrow(x), null = TRUE)
+  check_length(ssu, length(x), null = TRUE)
   check_named(lookup, null = TRUE)
   check_flag(smooth)
   check_flag(adj_threshold)
