@@ -248,13 +248,6 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
-  pid <- if (isTRUE(progress)) {
-    cli::cli_progress_bar(
-      format = sprintf("Geoimputing PSU %s", pbar_fmt()),
-      total = length(x)
-    )
-  }
-
   ids <- ids %||% seq_along(x)
   imp <- gapply(
     x,
@@ -266,7 +259,8 @@ wt_strata.sfc <- function(x,
     adj_threshold = adj_threshold,
     void_threshold = void_threshold,
     reuse_weights = reuse_weights,
-    pid = pid,
+    progress = isTRUE(progress),
+    progress_msg = sprintf("Geoimputing PSU %s", pbar_fmt()),
     ...
   )
 
@@ -275,6 +269,7 @@ wt_strata.sfc <- function(x,
 
 
 wt_strata_psu <- function(psu,
+                          group,
                           weights,
                           ssu,
                           lookup,
