@@ -226,9 +226,8 @@ wt_strata.sfc <- function(x,
   ids <- ids %||% row.names(x)
   imp <- gapply(
     x,
-    INDEX = ids,
-    simplify = FALSE,
-    FUN = wt_strata_psu,
+    indices = ids,
+    fun = wt_strata_psu,
     weights = weights,
     ssu = ssu,
     lookup = lookup,
