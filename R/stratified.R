@@ -226,7 +226,7 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
-  ids <- ids %||% row.names(x)
+  ids <- ids %||% seq_along(x)
   imp <- gapply(
     x,
     indices = ids,
