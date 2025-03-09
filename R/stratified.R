@@ -219,7 +219,7 @@ wt_strata.sfc <- function(x,
 
     # exchange point geometries in x with polygon geometries in psu
     contains_x <- sf::st_contains(psu, x, sparse = TRUE)
-    sf::st_geometry(x) <- sf::st_geometry(psu[unlist(t(contains_x)), ])
+    x <- sf::st_geometry(psu[unlist(t(contains_x)), ])
   }
 
   if (isTRUE(smooth) && is_spatial_raster(weights)) {
