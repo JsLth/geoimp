@@ -131,7 +131,7 @@ wt_strata.SpatVector <- function(x,
                                  smooth = FALSE,
                                  smooth_opts = list()) {
   x <- sf::st_as_sf(x)
-  args <- environment()
+  args <- as.list(environment())
   terra::vect(do.call(wt_strata, args))
 }
 
@@ -149,7 +149,7 @@ wt_strata.sf <- function(x,
                          void_threshold = FALSE,
                          smooth = FALSE,
                          smooth_opts = list()) {
-  args <- environment()
+  args <- as.list(environment())
   x_df <- sf::st_drop_geometry(x)
   args$x <- sf::st_geometry(x)
   sf::st_sf(x_df, geometry = do.call(wt_strata, args))
