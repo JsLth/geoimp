@@ -135,6 +135,7 @@ wt_strata.SpatVector <- function(x,
                                  progress = TRUE) {
   x <- sf::st_as_sf(x)
   args <- as.list(environment())
+  args <- c(args, ...)
   terra::vect(do.call(wt_strata, args))
 }
 
@@ -155,6 +156,7 @@ wt_strata.sf <- function(x,
                          smooth_opts = list(),
                          progress = TRUE) {
   args <- as.list(environment())
+  args <- c(args, ...)
   x_df <- sf::st_drop_geometry(x)
   args$x <- sf::st_geometry(x)
   sf::st_sf(x_df, geometry = do.call(wt_strata, args))
@@ -231,6 +233,7 @@ wt_strata.sfc <- function(x,
     }
 
     check_geometry_type(psu, polygons())
+    psu <- sf::st_geometry(psu)
     gid <- unlist(t(sf::st_contains(psu, x, sparse = TRUE)))
 
     if (length(gid) != length(x)) {
@@ -284,21 +287,27 @@ wt_strata_psu <- function(psu,
     wt_sample(weights, size = 1, ...)
   } else {
     # two-stage sampling
-    do.call(c, lapply(
-      ssu,
-      FUN = wt_strata_ssu,
-      weights = weights,
-      lookup = lookup,
-      adj_threshold = adj_threshold,
-      reuse_weights = reuse_weights,
-      ...
-    ))
+    n <- table(ssu)
+    res <- .mapply(
+      wt_strata_ssu,
+      dots = list(group = names(n), size = n),
+      MoreArgs = list(
+        weights = weights,
+        lookup = lookup,
+        adj_threshold = adj_threshold,
+        reuse_weights = reuse_weights,
+        ...
+      )
+    )
+
+    do.call(c, res)
   }
 
 }
 
 
 wt_strata_ssu <- function(group,
+                          size,
                           weights,
                           lookup,
                           adj_threshold,
@@ -320,20 +329,22 @@ wt_strata_ssu <- function(group,
 
   if (is_spatial_raster(weights)) {
     weights[!between(weights, threshold[1], threshold[2])] <- NA
-    samp <- wt_sample_raster(weights, size = 1, do_weight = reuse_weights, ...)
+    check_weights_overflow(weights, size, ...)
+    samp <- try(wt_sample_raster(weights, size = size, do_weight = reuse_weights, ...))
   } else {
     weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
-    samp <- wt_sample_vector(weights, size = 1, do_weight = reuse_weights, ...)
+    check_weights_overflow(weights, size, ...)
+    samp <- wt_sample_vector(weights, size = size, do_weight = reuse_weights, ...)
   }
 
-  if (length(samp) < 1) {
+  if (length(samp) < size) {
     geoimp_abort(
       "Sampling did not produce enough points.",
       "This is an internal error. If it occurred, something is off."
     )
   }
 
-  if (length(samp) > 1) {
+  if (length(samp) > size) {
     samp <- samp[1]
   }
 
@@ -368,6 +379,26 @@ ssu_match <- function(weights, range) {
 
 ssu_populated <- function(weights, range) {
   nrow(ssu_match(weights, range))
+}
+
+
+check_weights_overflow <- function(weights, size, replace = FALSE, ...) {
+  if (is_spatial_raster(weights)) {
+    n <- length(drop_na(terra::values(weights)))
+    unit <- "cells"
+  } else {
+    n <- NROW(weights)
+    unit <- "geometries"
+  }
+
+  if (size > n && !replace) {
+    geoimp_abort(
+      sprintf("There are less %s than points to sample.", unit),
+      "You could try one of the following:",
+      " " = "- Set `replace = TRUE` and `method = \"random\"` to enable within-cell sampling",
+      " " = "- Disaggregate the weights dataset to a lower resolution"
+    )
+  }
 }
 
 

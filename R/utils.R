@@ -8,6 +8,11 @@ symbols <- list(
 )
 
 
+drop_na <- function(x) {
+  x[!is.na(x)]
+}
+
+
 as_df <- function(x) {
   if (loadable("tibble")) {
     tibble::as_tibble(x)
@@ -28,21 +33,21 @@ geoimp_abort <- function(msg,
                          .class = NULL,
                          .call = sys.call(1),
                          .env = parent.frame()) {
-  msg <- paste("!", msg)
+  msg <- c("!" = msg)
 
   if (!is.null(extra)) {
-    msg <- paste0(msg, "\n", symbols$info, " ", extra)
+    msg <- c(msg, "i" = extra)
   }
 
   if (...length()) {
     dots <- c(...)
-    dots <- paste(symbols$dot, dots)
-    dots <- paste(dots, collapse = "\n")
-    msg <- paste(msg, dots, sep = "\n")
+    if (is.null(...names())) {
+      names(dots) <- rep("*", ...length())
+    }
+    msg <- c(msg, dots)
   }
 
-  .class <- c(.class, "geoimp_error")
-  abort(msg, .class = .class, .call = .call, .env = .env)
+  cli::cli_abort(msg, call = .call, .envir = .env, class = .class)
 }
 
 
