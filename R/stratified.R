@@ -212,7 +212,10 @@ wt_strata.sfc <- function(x,
     weights <- discard_excess_layers(weights)
   }
 
-  if (is_points(x)) {
+  if (is_polygons(x)) {
+    psu <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
+    gid <- unlist(sf::st_equals(x, psu))
+  } else if (is_points(x)) {
     if (is.null(psu)) {
       geoimp_abort(
         paste(
@@ -228,50 +231,47 @@ wt_strata.sfc <- function(x,
     }
 
     check_geometry_type(psu, polygons())
+    gid <- unlist(t(sf::st_contains(psu, x, sparse = TRUE)))
 
-    # exchange point geometries in x with polygon geometries in psu
-    contains_x <- sf::st_contains(psu, x, sparse = TRUE)
-    new_geoms <- sf::st_geometry(psu[unlist(t(contains_x)), ])
-
-    if (length(new_geoms) != length(x)) {
+    if (length(gid) != length(x)) {
       geoimp_abort(
         "Points in `x` are not fully within `psu`.",
         "This means that some points in `x` fall outside of any boundaries in `psu`.",
         "Maybe try `sf::st_nearest_feature`?"
       )
     }
-
-    x <- new_geoms
   }
 
   if (isTRUE(smooth) && is_spatial_raster(weights)) {
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
-  ids <- ids %||% match(x, unique(x))
-  imp <- gapply(
-    x,
-    indices = ids,
+  psu <- split(psu, seq_along(psu))
+  ssu <- split(ssu, gid)
+  ids <- split(ids %||% seq_along(x), gid)
+  imp <- pmapply(
+    psu, ssu, ids,
     fun = wt_strata_psu,
-    weights = weights,
-    ssu = ssu,
-    lookup = lookup,
-    adj_threshold = adj_threshold,
-    void_threshold = void_threshold,
-    reuse_weights = reuse_weights,
+    more_args = list(
+      weights = weights,
+      lookup = lookup,
+      adj_threshold = adj_threshold,
+      void_threshold = void_threshold,
+      reuse_weights = reuse_weights
+    ),
     progress = isTRUE(progress),
     progress_msg = sprintf("Geoimputing PSU %s", pbar_fmt()),
     ...
   )
 
-  do.call(c, imp)
+  do.call(c, imp)[unlist(ids)]
 }
 
 
 wt_strata_psu <- function(psu,
-                          group,
-                          weights,
                           ssu,
+                          gid,
+                          weights,
                           lookup,
                           adj_threshold,
                           void_threshold,
@@ -284,7 +284,7 @@ wt_strata_psu <- function(psu,
     wt_sample(weights, size = 1, ...)
   } else {
     # two-stage sampling
-    lapply(
+    do.call(c, lapply(
       ssu,
       FUN = wt_strata_ssu,
       weights = weights,
@@ -292,7 +292,7 @@ wt_strata_psu <- function(psu,
       adj_threshold = adj_threshold,
       reuse_weights = reuse_weights,
       ...
-    )
+    ))
   }
 
 }

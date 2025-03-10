@@ -103,31 +103,30 @@ between <- function(x, lower, upper) {
 }
 
 
-gapply <- function(x,
-                   indices,
-                   fun,
-                   progress = FALSE,
-                   progress_msg = "Computing",
-                   ...) {
-  fun <- match.fun(fun)
-  fun_progress <- function(x, group, pid = NULL, ...) {
-    if (!is.null(pid)) cli::cli_progress_update(id = pid)
-    fun(x, group, ...)
-  }
+pmapply <- function(...,
+                    fun,
+                    more_args = list(),
+                    progress = FALSE,
+                    progress_msg = "Computing") {
   args <- list(...)
-  indices <- as.factor(indices)
-  x <- split(x, indices)
-  groups <- levels(indices)
-
-  if (progress) {
-    pid <- cli::cli_progress_bar(
-      format = paste(progress_msg, pbar_fmt()),
-      total = length(x)
-    )
-    args <- c(args, pid = pid)
+  fun <- match.fun(fun)
+  fun_progress <- function(..., pid = NULL, args) {
+    if (!is.null(pid)) cli::cli_progress_update(id = pid)
+    do.call(fun, c(list(...), args))
   }
 
-  .mapply(fun_progress, dots = list(x, groups), MoreArgs = args)
+  pid <- if (progress) {
+    cli::cli_progress_bar(
+      format = paste(progress_msg, pbar_fmt()),
+      total = length(args[[1]])
+    )
+  }
+
+  .mapply(
+    fun_progress,
+    dots = args,
+    MoreArgs = list(pid = pid, args = more_args)
+  )
 }
 
 
