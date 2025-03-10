@@ -84,7 +84,7 @@ check_geometry_type <- function(x, types, name = deparse(substitute(x))) {
         "%s must contain geometry type%s %s",
         name,
         ifelse(length(types) > 1, "s", ""),
-        commas(types, ", or ")
+        commas(types, "or")
       ),
       extra = sprintf("Got geometry type %s instead", geom_type(x))
     )

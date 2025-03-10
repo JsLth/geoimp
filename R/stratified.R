@@ -198,7 +198,7 @@ wt_strata.sfc <- function(x,
     )
   }
 
-  if (!is.null(ssu) && !all(ssu) %in% names(lookup)) {
+  if (!is.null(ssu) && !all(ssu %in% names(lookup))) {
     geoimp_abort(
       "Not all values of `ssu` are present in the lookup table.",
       "`wt_strata` does not know how to handle the undefined values in `ssu`.",
@@ -237,7 +237,7 @@ wt_strata.sfc <- function(x,
       geoimp_abort(
         "Points in `x` are not fully within `psu`.",
         "This means that some points in `x` fall outside of any boundaries in `psu`.",
-        "Maybe try `wt_strata(psu[st_nearest_feature(x, psu)])`?"
+        "Maybe try `sf::st_nearest_feature`?"
       )
     }
 
@@ -248,7 +248,7 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
-  ids <- ids %||% seq_along(x)
+  ids <- ids %||% match(x, unique(x))
   imp <- gapply(
     x,
     indices = ids,
@@ -284,10 +284,9 @@ wt_strata_psu <- function(psu,
     wt_sample(weights, size = 1, ...)
   } else {
     # two-stage sampling
-    gapply(
-      psu,
-      indices = ssu,
-      fun = wt_strata_ssu,
+    lapply(
+      ssu,
+      FUN = wt_strata_ssu,
       weights = weights,
       lookup = lookup,
       adj_threshold = adj_threshold,
@@ -299,8 +298,7 @@ wt_strata_psu <- function(psu,
 }
 
 
-wt_strata_ssu <- function(ssu,
-                          group,
+wt_strata_ssu <- function(group,
                           weights,
                           lookup,
                           adj_threshold,
@@ -308,7 +306,6 @@ wt_strata_ssu <- function(ssu,
                           reuse_weights,
                           ...) {
   threshold <- lookup[[group]]
-  n <- length(ssu)
 
   if (adj_threshold) {
     threshold <- threshold_adjust(
@@ -321,21 +318,23 @@ wt_strata_ssu <- function(ssu,
     abort_lookup_failure()
   }
 
-  ssu <- weights[between(weights, threshold[1], threshold[2])]
+  if (is_spatial_raster(weights)) {
+    weights[!between(weights, threshold[1], threshold[2])] <- NA
+    samp <- wt_sample_raster(weights, size = 1, do_weight = reuse_weights, ...)
+  } else {
+    weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
+    samp <- wt_sample_vector(weights, size = 1, do_weight = reuse_weights, ...)
+  }
 
-  type <- ifelse(is_spatial_raster(ssu), "raster", "vector")
-  sampfun <- match.fun(sprintf("wt_sample_%s", type))
-  samp <- sampfun(ssu, size = n, do_weight = reuse_weights, ...)
-
-  if (length(samp) < n) {
+  if (length(samp) < 1) {
     geoimp_abort(
       "Sampling did not produce enough points.",
       "This is an internal error. If it occurred, something is off."
     )
   }
 
-  if (length(samp) > n) {
-    samp <- samp[seq_len(n)]
+  if (length(samp) > 1) {
+    samp <- samp[1]
   }
 
   samp

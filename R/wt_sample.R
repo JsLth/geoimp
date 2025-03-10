@@ -172,8 +172,9 @@ wt_sample_vector <- function(x,
                              of_largest_polygon = TRUE,
                              do_weight = TRUE,
                              ...) {
-  weights <- if (do_weight) sf::st_drop_geometry(x)[[1]] ^ power
+  weights <- if (do_weight) sf::st_drop_geometry(as.data.frame(x))[[1]] ^ power
   n <- nrow(x)
+
   idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
   sel <- x[idx, ]
 

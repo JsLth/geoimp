@@ -121,7 +121,7 @@ gapply <- function(x,
 
   if (progress) {
     pid <- cli::cli_progress_bar(
-      name = paste(progress_msg, pbar_fmt()),
+      format = paste(progress_msg, pbar_fmt()),
       total = length(x)
     )
     args <- c(args, pid = pid)
