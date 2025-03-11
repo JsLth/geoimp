@@ -177,7 +177,7 @@ wt_strata.sfc <- function(x,
                           void_threshold = FALSE,
                           reuse_weights = TRUE,
                           smooth = FALSE,
-                          smooth_opts = list(),
+                          smooth_opts = list(fun = "mean"),
                           progress = TRUE) {
   check_class(weights, c(vector_obj(), raster_obj()))
   check_length(ssu, length(x), null = TRUE)
@@ -248,7 +248,7 @@ wt_strata.sfc <- function(x,
   }
 
   if (isTRUE(smooth) && is_spatial_raster(weights)) {
-    grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
+    weights <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
   rid <- ids %||% seq_along(x)

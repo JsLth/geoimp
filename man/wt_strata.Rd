@@ -67,7 +67,7 @@ wt_strata(
   void_threshold = FALSE,
   reuse_weights = TRUE,
   smooth = FALSE,
-  smooth_opts = list(),
+  smooth_opts = list(fun = "mean"),
   progress = TRUE
 )
 }
@@ -113,7 +113,8 @@ stratified sampling.}
 \item{lookup}{Named list where each name corresponds to a value in
 \code{aux} and each value is a vector of length 2 containing a range of
 values that the values in \code{weights} must lie between to be taken into
-account for sampling. Only necessary if \code{aux} is provided.}
+account for sampling. Only necessary if \code{ssu} is provided. Lookup
+tables can optionally be created using \code{\link{create_lookup}}.}
 
 \item{ids}{Optional vector used to identify sampling units in \code{x}.
 Passed down to the \code{f} argument in \code{\link{split}}. If a single ID
