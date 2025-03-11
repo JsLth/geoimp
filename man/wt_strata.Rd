@@ -19,7 +19,8 @@ wt_strata(
   void_threshold = FALSE,
   reuse_weights = TRUE,
   smooth = FALSE,
-  smooth_opts = list()
+  smooth_opts = list(),
+  progress = TRUE
 )
 
 \method{wt_strata}{SpatVector}(
@@ -32,8 +33,10 @@ wt_strata(
   ids = NULL,
   adj_threshold = FALSE,
   void_threshold = FALSE,
+  reuse_weights = TRUE,
   smooth = FALSE,
-  smooth_opts = list()
+  smooth_opts = list(),
+  progress = TRUE
 )
 
 \method{wt_strata}{sf}(
@@ -46,8 +49,10 @@ wt_strata(
   ids = NULL,
   adj_threshold = FALSE,
   void_threshold = FALSE,
+  reuse_weights = TRUE,
   smooth = FALSE,
-  smooth_opts = list()
+  smooth_opts = list(),
+  progress = TRUE
 )
 
 \method{wt_strata}{sfc}(
@@ -60,8 +65,10 @@ wt_strata(
   ids = NULL,
   adj_threshold = FALSE,
   void_threshold = FALSE,
+  reuse_weights = TRUE,
   smooth = FALSE,
-  smooth_opts = list()
+  smooth_opts = list(),
+  progress = TRUE
 )
 }
 \arguments{

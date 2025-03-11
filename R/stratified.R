@@ -40,7 +40,8 @@
 #' @param lookup Named list where each name corresponds to a value in
 #' \code{aux} and each value is a vector of length 2 containing a range of
 #' values that the values in \code{weights} must lie between to be taken into
-#' account for sampling. Only necessary if \code{aux} is provided.
+#' account for sampling. Only necessary if \code{ssu} is provided. Lookup
+#' tables can optionally be created using \code{\link{create_lookup}}.
 #' @param ids Optional vector used to identify sampling units in \code{x}.
 #' Passed down to the \code{f} argument in \code{\link{split}}. If a single ID
 #' identifies multiple geometries, they are merged using
@@ -196,7 +197,8 @@ wt_strata.sfc <- function(x,
   if (!is.null(ssu) && is.null(lookup)) {
     geoimp_abort(
       "If two-stage sampling is enabled (`ssu != NULL`), a lookup table must be provided.",
-      "Lookup tables are used to map values in `ssu` to the weights."
+      "Lookup tables are used to map values in `ssu` to the weights.",
+      "Maybe try `create_lookup()` for a first impression?"
     )
   }
 
@@ -249,12 +251,13 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
+  rid <- ids %||% seq_along(x)
   psu <- psu[sort(unique(gid))]
   psu <- split(psu, seq_along(psu))
   ssu <- split(ssu, gid)
-  ids <- split(ids %||% seq_along(x), gid)
+  grouped_rid <- split(ids %||% rid, gid)
   imp <- pmapply(
-    psu, ssu, ids,
+    psu, ssu, grouped_rid,
     fun = wt_strata_psu,
     more_args = list(
       weights = weights,
@@ -268,7 +271,7 @@ wt_strata.sfc <- function(x,
     ...
   )
 
-  do.call(c, imp)[unlist(ids)]
+  do.call(c, imp)[match(rid, unlist(grouped_rid))]
 }
 
 
@@ -289,7 +292,7 @@ wt_strata_psu <- function(psu,
   } else {
     # two-stage sampling
     n <- table(ssu)
-    ssu_gid <- unlist(split(gid, ssu)[names(n)])
+    sid <- unlist(split(gid, ssu)[names(n)])
     res <- .mapply(
       wt_strata_ssu,
       dots = list(
@@ -305,7 +308,7 @@ wt_strata_psu <- function(psu,
       )
     )
 
-    do.call(c, res)[match(ssu_gid, gid)]
+    do.call(c, res)[match(gid, sid)]
   }
 
 }
