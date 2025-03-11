@@ -249,6 +249,7 @@ wt_strata.sfc <- function(x,
     grid <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
+  psu <- psu[sort(unique(gid))]
   psu <- split(psu, seq_along(psu))
   ssu <- split(ssu, gid)
   ids <- split(ids %||% seq_along(x), gid)
@@ -288,9 +289,13 @@ wt_strata_psu <- function(psu,
   } else {
     # two-stage sampling
     n <- table(ssu)
+    ssu_gid <- unlist(split(gid, ssu)[names(n)])
     res <- .mapply(
       wt_strata_ssu,
-      dots = list(group = names(n), size = n),
+      dots = list(
+        group = names(n),
+        size = n
+      ),
       MoreArgs = list(
         weights = weights,
         lookup = lookup,
@@ -300,7 +305,7 @@ wt_strata_psu <- function(psu,
       )
     )
 
-    do.call(c, res)
+    do.call(c, res)[match(ssu_gid, gid)]
   }
 
 }
@@ -330,11 +335,21 @@ wt_strata_ssu <- function(group,
   if (is_spatial_raster(weights)) {
     weights[!between(weights, threshold[1], threshold[2])] <- NA
     check_weights_overflow(weights, size, ...)
-    samp <- try(wt_sample_raster(weights, size = size, do_weight = reuse_weights, ...))
+    samp <- wt_sample_raster(
+      weights,
+      size = size,
+      do_weight = reuse_weights,
+      ...
+    )
   } else {
     weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
     check_weights_overflow(weights, size, ...)
-    samp <- wt_sample_vector(weights, size = size, do_weight = reuse_weights, ...)
+    samp <- wt_sample_vector(
+      weights,
+      size = size,
+      do_weight = reuse_weights,
+      ...
+    )
   }
 
   if (length(samp) < size) {
