@@ -385,7 +385,7 @@ threshold_adjust <- function(weights, threshold, lookup, void_threshold) {
     if (index0 > mid) index <- index - 1
     if (index0 <= mid) index <- index + 1
     if (between(index, 1, last(keys))) {
-      threshold <- th_dict[[index]]
+      threshold <- lookup[[index]]
     } else if (void_threshold) {
       threshold <- c(-Inf, Inf)
     } else {
