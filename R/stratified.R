@@ -310,6 +310,7 @@ wt_strata_psu <- function(psu,
         weights = weights,
         lookup = lookup,
         adj_threshold = adj_threshold,
+        void_threshold = void_threshold,
         reuse_weights = reuse_weights,
         ...
       )
