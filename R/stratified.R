@@ -292,6 +292,7 @@ wt_strata_psu <- function(psu,
   } else {
     # two-stage sampling
     n <- table(ssu)
+    n <- n[n > 0]
     sid <- unlist(split(gid, ssu)[names(n)])
     res <- .mapply(
       wt_strata_ssu,
