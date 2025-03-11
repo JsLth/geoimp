@@ -242,7 +242,9 @@ wt_strata.sfc <- function(x,
       geoimp_abort(
         "Points in `x` are not fully within `psu`.",
         "This means that some points in `x` fall outside of any boundaries in `psu`.",
-        "Maybe try `sf::st_nearest_feature`?"
+        "You can try the following:",
+        " " = "Select the nearest PSUs using `sf::st_nearest_feature`?",
+        " " = "Compute representative centroids using `sf::st_centroid(of_largest_polygon = TRUE)`"
       )
     }
   }
@@ -251,6 +253,10 @@ wt_strata.sfc <- function(x,
     weights <- do.call(terra::focal, c(list(x = weights), smooth_opts))
   }
 
+  # rid: row id (identifier of `x`)
+  # gid: group id (identifier of `x` in `psu`)
+  # grouped_rid: row id grouped by group id
+  # sid: secondary gid (identifier of `x` in `ssu`)
   rid <- ids %||% seq_along(x)
   psu <- psu[sort(unique(gid))]
   psu <- split(psu, seq_along(psu))
@@ -375,7 +381,7 @@ threshold_adjust <- function(weights, threshold, lookup, void_threshold) {
   index <- index0 <- which(lookup %in% list(threshold))
   keys <- seq_along(lookup)
   mid <- median(keys)
-  while (!ssu_populated(weights)) {
+  while (!ssu_populated(weights, threshold)) {
     if (index0 > mid) index <- index - 1
     if (index0 <= mid) index <- index + 1
     if (between(index, 1, last(keys))) {
