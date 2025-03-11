@@ -414,7 +414,8 @@ check_weights_overflow <- function(weights, size, replace = FALSE, ...) {
       sprintf("There are less %s than points to sample.", unit),
       "You could try one of the following:",
       " " = "- Set `replace = TRUE` and `method = \"random\"` to enable within-cell sampling",
-      " " = "- Disaggregate the weights dataset to a lower resolution"
+      " " = "- Disaggregate the weights dataset to a lower resolution",
+      " " = "- Set wider thresholds in the lookup table"
     )
   }
 }
