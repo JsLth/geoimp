@@ -7,53 +7,11 @@
 \alias{wt_strata.sfc}
 \title{(Two-stage) Stratified and weighted sampling}
 \usage{
-wt_strata(
-  x,
-  weights,
-  ...,
-  psu = NULL,
-  ssu = NULL,
-  lookup = NULL,
-  ids = NULL,
-  adj_threshold = FALSE,
-  void_threshold = FALSE,
-  reuse_weights = TRUE,
-  smooth = FALSE,
-  smooth_opts = list(),
-  progress = TRUE
-)
+wt_strata(x, weights, ...)
 
-\method{wt_strata}{SpatVector}(
-  x,
-  weights,
-  ...,
-  psu = NULL,
-  ssu = NULL,
-  lookup = NULL,
-  ids = NULL,
-  adj_threshold = FALSE,
-  void_threshold = FALSE,
-  reuse_weights = TRUE,
-  smooth = FALSE,
-  smooth_opts = list(),
-  progress = TRUE
-)
+\method{wt_strata}{SpatVector}(x, weights, ...)
 
-\method{wt_strata}{sf}(
-  x,
-  weights,
-  ...,
-  psu = NULL,
-  ssu = NULL,
-  lookup = NULL,
-  ids = NULL,
-  adj_threshold = FALSE,
-  void_threshold = FALSE,
-  reuse_weights = TRUE,
-  smooth = FALSE,
-  smooth_opts = list(),
-  progress = TRUE
-)
+\method{wt_strata}{sf}(x, weights, ...)
 
 \method{wt_strata}{sfc}(
   x,

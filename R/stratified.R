@@ -102,38 +102,14 @@
 #' the geometry is updated.
 #'
 #' @export
-wt_strata <- function(x,
-                      weights,
-                      ...,
-                      psu = NULL,
-                      ssu = NULL,
-                      lookup = NULL,
-                      ids = NULL,
-                      adj_threshold = FALSE,
-                      void_threshold = FALSE,
-                      reuse_weights = TRUE,
-                      smooth = FALSE,
-                      smooth_opts = list(),
-                      progress = TRUE) {
+wt_strata <- function(x, weights, ...) {
   UseMethod("wt_strata")
 }
 
 
 #' @rdname wt_strata
 #' @export
-wt_strata.SpatVector <- function(x,
-                                 weights,
-                                 ...,
-                                 psu = NULL,
-                                 ssu = NULL,
-                                 lookup = NULL,
-                                 ids = NULL,
-                                 adj_threshold = FALSE,
-                                 void_threshold = FALSE,
-                                 reuse_weights = TRUE,
-                                 smooth = FALSE,
-                                 smooth_opts = list(),
-                                 progress = TRUE) {
+wt_strata.SpatVector <- function(x, weights, ...) {
   x <- sf::st_as_sf(x)
   args <- as.list(environment())
   args <- c(args, ...)
@@ -143,19 +119,7 @@ wt_strata.SpatVector <- function(x,
 
 #' @rdname wt_strata
 #' @export
-wt_strata.sf <- function(x,
-                         weights,
-                         ...,
-                         psu = NULL,
-                         ssu = NULL,
-                         lookup = NULL,
-                         ids = NULL,
-                         adj_threshold = FALSE,
-                         void_threshold = FALSE,
-                         reuse_weights = TRUE,
-                         smooth = FALSE,
-                         smooth_opts = list(),
-                         progress = TRUE) {
+wt_strata.sf <- function(x, weights, ...) {
   args <- as.list(environment())
   args <- c(args, ...)
   x_df <- sf::st_drop_geometry(x)
@@ -383,8 +347,7 @@ threshold_adjust <- function(weights, threshold, lookup, void_threshold) {
   keys <- seq_along(lookup)
   mid <- median(keys)
   while (!ssu_populated(weights, threshold)) {
-    if (index0 > mid) index <- index - 1
-    if (index0 <= mid) index <- index + 1
+    index <- ifelse(index0 > mid, index - 1, index + 1)
     if (between(index, 1, last(keys))) {
       threshold <- lookup[[index]]
     } else if (void_threshold) {
