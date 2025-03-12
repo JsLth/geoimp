@@ -51,10 +51,12 @@
 #' @param adj_threshold Whether to allow second-stage sampling to automatically
 #' adjust the selected lookup value if no SSUs can be selected. If \code{TRUE}
 #' and no values in \code{weights} fit the threshold, the threshold is
-#' dynamically adjusted upwards or downwards until sampling is possible. The
-#' direction in which adjustment happens depends on the index of the selected
-#' threshold in \code{lookup} compared to the median index (e.g.
-#' selected threshold: 5, median: 3 `r symbols$right` adjust to 4).
+#' dynamically adjusted upwards and downwards until sampling is possible.
+#'
+#' Adjustment successively checks whether the neighboring lookup table indices
+#' produce a valid threshold until all indices are consumed. If no valid
+#' threshold can be found, either aborts or sets the threshold range to
+#' \code{c(-Inf, Inf)} if \code{void_threshold = TRUE}.
 #'
 #' For example, the selected threshold could be a high population density in a
 #' sparsely populated PSU. In this case, no cell or polygon could be selected.
@@ -112,7 +114,7 @@ wt_strata <- function(x, weights, ...) {
 wt_strata.SpatVector <- function(x, weights, ...) {
   x <- sf::st_as_sf(x)
   args <- as.list(environment())
-  args <- c(args, ...)
+  args <- c(args, list(...))
   terra::vect(do.call(wt_strata, args))
 }
 
@@ -121,7 +123,7 @@ wt_strata.SpatVector <- function(x, weights, ...) {
 #' @export
 wt_strata.sf <- function(x, weights, ...) {
   args <- as.list(environment())
-  args <- c(args, ...)
+  args <- c(args, list(...))
   x_df <- sf::st_drop_geometry(x)
   args$x <- sf::st_geometry(x)
   sf::st_sf(x_df, geometry = do.call(wt_strata, args))
@@ -342,22 +344,62 @@ wt_strata_ssu <- function(group,
 }
 
 
+#' Adjusts the Threshold Based on Neighboring Values
+#'
+#' This function adjusts a given threshold based on the neighboring values from a
+#' lookup table. If the threshold is invalid within the given spatial data (`weights`),
+#' it attempts to find a valid threshold by successively modifying the neighboring threshold
+#' values, either increasing or decreasing the bounds. The adjustment continues until a valid
+#' threshold is found or until it is determined that no valid threshold exists.
+#'
+#' If no valid threshold is found and the `void_threshold` argument is set to `TRUE`, the
+#' threshold will be set to `(-Inf, Inf)`. If `void_threshold` is `FALSE`, the function will
+#' throw an error indicating that no valid threshold exists within the lookup table.
+#' @param weights SpatRaster or sfc
+#' @param threshold A range that exists within lookup
+#' @param lookup A lookup table
+#' @param void_threshold Whether to remove the threshold if no cells match
+#' any existing thresholds in lookup
+#' @noRd
 threshold_adjust <- function(weights, threshold, lookup, void_threshold) {
-  index <- index0 <- which(lookup %in% list(threshold))
-  keys <- seq_along(lookup)
-  mid <- median(keys)
-  while (!ssu_populated(weights, threshold)) {
-    index <- ifelse(index0 > mid, index - 1, index + 1)
-    if (between(index, 1, last(keys))) {
-      threshold <- lookup[[index]]
-    } else if (void_threshold) {
-      threshold <- c(-Inf, Inf)
-    } else {
-      abort_lookup_failure_adj()
-    }
+  if (ssu_populated(weights, threshold)) {
+    return(threshold)
   }
 
-  threshold
+  index <- which(lookup %in% list(threshold))
+  keys <- seq_along(lookup)
+  nb <- drop_na(find_neighbors(index, lookup))
+
+  repeat {
+    for (new_idx in nb) {
+      # check if new index is within range of lookup table indices
+      # if yes, set as new threshold
+      if (between(new_idx, 1, last(keys))) {
+        threshold <- lookup[[new_idx]]
+      } else if (void_threshold) {
+        threshold <- c(-Inf, Inf)
+      } else {
+        abort_lookup_failure_adj()
+      }
+
+      # if new threshold is valid, return it
+      if (ssu_populated(weights, threshold)) {
+        return(threshold)
+      }
+
+      # otherwise, increase it or decrease it, depending on its
+      # relation to the original threshold index
+      # if the new threshold index is out of bounds, remove the respective
+      # position in the neighbor set
+      if (new_idx > index) {
+        nb[nb == new_idx] <- new_idx + 1
+      } else {
+        nb[nb == new_idx] <- new_idx - 1
+      }
+
+      nb <- nb[nb %in% keys]
+    }
+  }
 }
 
 
@@ -367,7 +409,7 @@ ssu_match <- function(weights, range) {
 
 
 ssu_populated <- function(weights, range) {
-  nrow(ssu_match(weights, range))
+  as.logical(nrow(ssu_match(weights, range)))
 }
 
 

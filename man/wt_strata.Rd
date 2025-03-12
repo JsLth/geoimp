@@ -84,10 +84,12 @@ each row identifies one sampling unit.}
 \item{adj_threshold}{Whether to allow second-stage sampling to automatically
 adjust the selected lookup value if no SSUs can be selected. If \code{TRUE}
 and no values in \code{weights} fit the threshold, the threshold is
-dynamically adjusted upwards or downwards until sampling is possible. The
-direction in which adjustment happens depends on the index of the selected
-threshold in \code{lookup} compared to the median index (e.g.
-selected threshold: 5, median: 3 → adjust to 4).
+dynamically adjusted upwards and downwards until sampling is possible.
+
+Adjustment successively checks whether the neighboring lookup table indices
+produce a valid threshold until all indices are consumed. If no valid
+threshold can be found, either aborts or sets the threshold range to
+\code{c(-Inf, Inf)} if \code{void_threshold = TRUE}.
 
 For example, the selected threshold could be a high population density in a
 sparsely populated PSU. In this case, no cell or polygon could be selected.

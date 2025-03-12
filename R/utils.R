@@ -143,3 +143,10 @@ is_file_ext <- function(x, ext) {
 pbar_fmt <- function() {
   "{cli::pb_current}/{cli::pb_total} {cli::pb_bar} | {cli::pb_eta_str}"
 }
+
+
+find_neighbors <- function(x, table) {
+  lower <- ifelse(x > 1, x - 1, NA_integer_)
+  upper <- ifelse(x < length(table), x + 1, NA_integer_)
+  c(lower, upper)
+}
