@@ -241,7 +241,7 @@ wt_sample_vector <- function(x,
   } else if (identical(method, "random_parallel")) {
     check_loadable("future.apply")
     st_multi_sample(sel, parallel = TRUE, ...)
-  } else if (rlang::is_function(method) || rlang::is_formula(method)) {
+  } else if (is_rlang_fn(method)) {
     method <- rlang::as_function(method)
     method(sel, ...)
   } else {
@@ -269,7 +269,8 @@ wt_sample_raster <- function(x,
     pts$x <- runif(nrow(pts), pts$x - hw[1], pts$x + hw[1])
     pts$y <- runif(nrow(pts), pts$y - hw[2], pts$y + hw[2])
     df_to_sfc(pts, crs = terra::crs(x))
-  } else if (is.function(method)) {
+  } else if (is_rlang_fn(method)) {
+    method <- rlang::as_function(method)
     args <- list(pts)
     if (length(formals(method)) > 1) {
       args <- c(args, x, ...)

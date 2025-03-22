@@ -140,6 +140,11 @@ is_file_ext <- function(x, ext) {
 }
 
 
+is_rlang_fn <- function(x) {
+  rlang::is_function(x) || rlang::is_formula(x)
+}
+
+
 pbar_fmt <- function() {
   "{cli::pb_current}/{cli::pb_total} {cli::pb_bar} | {cli::pb_eta_str}"
 }
