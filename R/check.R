@@ -90,3 +90,14 @@ check_geometry_type <- function(x, types, name = deparse(substitute(x))) {
     )
   }
 }
+
+
+check_loadable <- function(x, use = "perform this action") {
+  cond <- loadable(x)
+  if (!cond) {
+    geoimp_abort(
+      sprintf("Package %s is required to %s.", use),
+      extra = sprintf("Install it using `install.packages(%s)`", x)
+    )
+  }
+}

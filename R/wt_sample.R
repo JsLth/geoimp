@@ -28,18 +28,34 @@
 #'  Can be very slow for larger polygons. If \code{x} is a raster dataset,
 #'  generates uniformly distributed raster values within the cell extent using
 #' \code{\link{runif}}}
-#'  \item{Can also be a function taking at least one argument (the sampled
-#'  points/polygons) and returning an object that can be coerced to
-#'  \code{\link[sf:st_as_sfc]{sfc}}.
+#'  \item{\code{"random_parallel"} is a parallelized alternative to
+#'  \code{"random"}. Only available if \code{x} consists of vector data and
+#'  the \code{future.apply} package is installed. This can be very useful
+#'  if traditional random spatial sampling is too slow.}
+#'  \item{Can also be a function or a purrr-style lambda taking at least one
+#'  argument (the sampled points/polygons) and returning an object that can be
+#'  coerced to \code{\link[sf:st_as_sfc]{sfc}}.
 #'  If \code{x} is a \code{SpatRaster}, the function can take an additional
 #'  argument (the weights raster passed to \code{weights}). Further optional
 #'  arguments to these custom functions can be provided using \code{...}.}
 #' }
+#'
+#' Defaults to \code{"centroid"} for raster data and \code{"random"} for
+#' vector data. Generally, \code{"centroid"} makes more sense for regular
+#' high-resolution data (e.g. grids) while \code{"random"} is more natural for
+#' irregular low-resolution data (e.g. administrative divisions).
 #' @param replace Passed to the \code{replace} argument in
 #' \code{\link{sample}}. If \code{TRUE}, allows the sampling to select the same
 #' polygons/cells multiple times. In this case, \code{method} should be set to
 #' \code{"random"} or a custom function if sampling identical locations is
-#' not desired.
+#' not desired. Defaults to \code{FALSE} for raster data and \code{TRUE} for
+#' vector data. See also the \code{method} argument.
+#' @param area_weight Weight scaling applied to compensate for polygon size.
+#' If not 0, computes an additional weight based on the polygon area. Smaller
+#' polygons are weighted less than larger polygons to avoid a sort of "double
+#' weighting" where busy (i.e. economically stronger or more populated) areas
+#' are divided into more and smaller divisions. Defaults to 0, i.e. no area
+#' weighting. Ignored if \code{x} is a \code{SpatRaster}.
 #' @param of_largest_polygon Passed to \code{\link[sf]{st_centroid}}. Ignored
 #' if \code{method} is not \code{"centroid"}. If \code{TRUE} and \code{x}
 #' consists of multipolygons, computes the centroid only of the largest polygon.
@@ -83,7 +99,31 @@
 #' samp_rand <- wt_sample(bel_pop_agg, size = n, method = "random")
 #' plot(bel_pop_agg, main = "Red dots = centroid, green dots = random")
 #' plot(samp_cent, add = TRUE, pch = 16, col = "red")
-#' plot(samp_rand, add = TRUE, pch = 16, col = "green")}
+#' plot(samp_rand, add = TRUE, pch = 16, col = "green")
+#'
+#' # Random sampling can be sped up by using parallelization
+#' if (requireNamespace("future.apply")) {
+#'   wt_sample(bel_pop_agg, size = n, method = "random_parallel")
+#' }}
+#'
+#' \dontrun{
+#' library(tidycensus)
+#'
+#' co_pop <- get_decennial(
+#'   geography = "tract",
+#'   variables = "P1_001N",
+#'   state = "CO",
+#'   year = 2020,
+#'   geometry = TRUE
+#' )
+#'
+#' # The `area_weight` argument can be useful if polygon sizes are of
+#' # drastically different sizes
+#' co_unweighted <- wt_sample(co_pop["value"], size = 100, power = 0)
+#' co_area_weighted <- wt_sample(co_pop["value"], size = 100, power = 0, area_weight = 1)
+#' plot(st_geometry(co_pop))
+#' plot(co_unweighted, pch = 16)
+#' plot(co_area_weighted, pch = 16)}
 wt_sample <- function(x, size, weights, ...) {
   UseMethod("wt_sample")
 }
@@ -93,7 +133,6 @@ wt_sample <- function(x, size, weights, ...) {
 #' @rdname wt_sample
 wt_sample.sfc <- function(x, size, weights, ...) {
   check_vector(weights, size = nrow(x))
-  browser()
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,
@@ -119,8 +158,9 @@ wt_sample.sf <- function(x,
                          size,
                          weights = NULL,
                          power = 1,
-                         method = "centroid",
-                         replace = FALSE,
+                         method = "random",
+                         area_weight = 0,
+                         replace = TRUE,
                          of_largest_polygon = TRUE,
                          ...) {
   check_vector(weights, ptype = character(), size = 1, null = TRUE)
@@ -133,6 +173,7 @@ wt_sample.sf <- function(x,
     x,
     size = size,
     power = power,
+    area_weight = area_weight,
     method = method,
     replace = replace,
     of_largest_polygon = of_largest_polygon,
@@ -169,12 +210,26 @@ wt_sample_vector <- function(x,
                              power = 1,
                              method = "centroid",
                              replace = FALSE,
+                             area_weight = 0,
                              of_largest_polygon = TRUE,
                              do_weight = TRUE,
                              ...) {
-  weights <- if (do_weight) sf::st_drop_geometry(as.data.frame(x))[[1]] ^ power
-  n <- nrow(x)
+  weights <- if (do_weight) {
+    val <- sf::st_drop_geometry(as.data.frame(x))[[1]]
+    amp_normalize(val, power)
+  }
 
+  if (area_weight != 0) {
+    area_weights <- as.vector(sf::st_area(x))
+    area_weights <- amp_normalize(area_weights, area_weight)
+    if (do_weight && power != 0) {
+      weights <- weights * area_weights
+    } else {
+      weights <- area_weights
+    }
+  }
+
+  n <- nrow(x)
   idx <- wt_sample_impl(n, size, weights = weights, replace = replace)
   sel <- x[idx, ]
 
@@ -182,8 +237,12 @@ wt_sample_vector <- function(x,
     sel <- sf::st_centroid(sel, of_largest_polygon = of_largest_polygon)
     sf::st_geometry(sel)
   } else if (identical(method, "random")) {
-    sf::st_sample(sel, rep(size, nrow(x)))
-  } else if (is.function(method)) {
+    st_multi_sample(sel, ...)
+  } else if (identical(method, "random_parallel")) {
+    check_loadable("future.apply")
+    st_multi_sample(sel, parallel = TRUE, ...)
+  } else if (rlang::is_function(method) || rlang::is_formula(method)) {
+    method <- rlang::as_function(method)
     method(sel, ...)
   } else {
     abort_wt_sample_method()
@@ -224,6 +283,38 @@ wt_sample_raster <- function(x,
 }
 
 
+#' Helper function taking a vector of possibly duplicated polygons sampling
+#' a single point for each polygon but trying to keep performance high by
+#' deduplicating polygons.
+#' @param x An sf object containing polygons.
+#' @param parallel Whether to use parallel processing using futures.
+#' @noRd
+st_multi_sample <- function(x, parallel = FALSE, ...) {
+  rid <- seq_len(nrow(x))
+  crs <- sf::st_crs(x)
+  usel <- sf::st_sfc(unique(sf::st_geometry(x)), crs = crs)
+  equals <- sf::st_equals(usel, x)
+  sizes <- lengths(equals)
+  gid <- unlist(t(equals))
+
+  if (parallel) {
+    smp <- future.apply::future_.mapply(
+      FUN = sf::st_sample,
+      dots = list(x = usel, size = sizes),
+      MoreArgs = list(...),
+      future.seed = TRUE
+    )
+    smp <- sf::st_set_crs(do.call(c, smp), crs)
+  } else {
+    smp <- sf::st_sample(usel, sizes, ...)
+  }
+
+  smp[match(gid, rid)]
+}
+
+
+#' Simple wrapper around sample.int
+#' @noRd
 wt_sample_impl <- function(x, size, weights, replace = FALSE, ...) {
   sample.int(x, size, prob = weights, replace = replace, ...)
 }

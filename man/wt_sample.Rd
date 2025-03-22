@@ -19,8 +19,9 @@ wt_sample(x, size, weights, ...)
   size,
   weights = NULL,
   power = 1,
-  method = "centroid",
-  replace = FALSE,
+  method = "random",
+  area_weight = 0,
+  replace = TRUE,
   of_largest_polygon = TRUE,
   ...
 )
@@ -70,19 +71,36 @@ vector dataset, uses \code{\link[sf:st_sample]{st_sample}(..., type = "random")}
 Can be very slow for larger polygons. If \code{x} is a raster dataset,
 generates uniformly distributed raster values within the cell extent using
 \code{\link{runif}}}
-\item{Can also be a function taking at least one argument (the sampled
-points/polygons) and returning an object that can be coerced to
-\code{\link[sf:st_as_sfc]{sfc}}.
+\item{\code{"random_parallel"} is a parallelized alternative to
+\code{"random"}. Only available if \code{x} consists of vector data and
+the \code{future.apply} package is installed. This can be very useful
+if traditional random spatial sampling is too slow.}
+\item{Can also be a function or a purrr-style lambda taking at least one
+argument (the sampled points/polygons) and returning an object that can be
+coerced to \code{\link[sf:st_as_sfc]{sfc}}.
 If \code{x} is a \code{SpatRaster}, the function can take an additional
 argument (the weights raster passed to \code{weights}). Further optional
 arguments to these custom functions can be provided using \code{...}.}
-}}
+}
+
+Defaults to \code{"centroid"} for raster data and \code{"random"} for
+vector data. Generally, \code{"centroid"} makes more sense for regular
+high-resolution data (e.g. grids) while \code{"random"} is more natural for
+irregular low-resolution data (e.g. administrative divisions).}
+
+\item{area_weight}{Weight scaling applied to compensate for polygon size.
+If not 0, computes an additional weight based on the polygon area. Smaller
+polygons are weighted less than larger polygons to avoid a sort of "double
+weighting" where busy (i.e. economically stronger or more populated) areas
+are divided into more and smaller divisions. Defaults to 0, i.e. no area
+weighting. Ignored if \code{x} is a \code{SpatRaster}.}
 
 \item{replace}{Passed to the \code{replace} argument in
 \code{\link{sample}}. If \code{TRUE}, allows the sampling to select the same
 polygons/cells multiple times. In this case, \code{method} should be set to
 \code{"random"} or a custom function if sampling identical locations is
-not desired.}
+not desired. Defaults to \code{FALSE} for raster data and \code{TRUE} for
+vector data. See also the \code{method} argument.}
 
 \item{of_largest_polygon}{Passed to \code{\link[sf]{st_centroid}}. Ignored
 if \code{method} is not \code{"centroid"}. If \code{TRUE} and \code{x}
@@ -126,5 +144,29 @@ samp_cent <- wt_sample(bel_pop_agg, size = n, method = "centroid")
 samp_rand <- wt_sample(bel_pop_agg, size = n, method = "random")
 plot(bel_pop_agg, main = "Red dots = centroid, green dots = random")
 plot(samp_cent, add = TRUE, pch = 16, col = "red")
-plot(samp_rand, add = TRUE, pch = 16, col = "green")}
+plot(samp_rand, add = TRUE, pch = 16, col = "green")
+
+# Random sampling can be sped up by using parallelization
+if (requireNamespace("future.apply")) {
+  wt_sample(bel_pop_agg, size = n, method = "random_parallel")
+}}
+
+\dontrun{
+library(tidycensus)
+
+co_pop <- get_decennial(
+  geography = "tract",
+  variables = "P1_001N",
+  state = "CO",
+  year = 2020,
+  geometry = TRUE
+)
+
+# The `area_weight` argument can be useful if polygon sizes are of
+# drastically different sizes
+co_unweighted <- wt_sample(co_pop["value"], size = 100, power = 0)
+co_area_weighted <- wt_sample(co_pop["value"], size = 100, power = 0, area_weight = 1)
+plot(st_geometry(co_pop))
+plot(co_unweighted, pch = 16)
+plot(co_area_weighted, pch = 16)}
 }

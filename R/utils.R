@@ -150,3 +150,13 @@ find_neighbors <- function(x, table) {
   upper <- ifelse(x < length(table), x + 1, NA_integer_)
   c(lower, upper)
 }
+
+
+normalize <- function(x) {
+  x / max(x, na.rm = TRUE)
+}
+
+
+amp_normalize <- function(x, power) {
+  normalize(normalize(x) ^ power)
+}
