@@ -291,12 +291,10 @@ wt_sample_raster <- function(x,
 #' @param parallel Whether to use parallel processing using futures.
 #' @noRd
 st_multi_sample <- function(x, parallel = FALSE, ...) {
-  rid <- seq_len(nrow(x))
   crs <- sf::st_crs(x)
   usel <- sf::st_sfc(unique(sf::st_geometry(x)), crs = crs)
   equals <- sf::st_equals(usel, x)
   sizes <- lengths(equals)
-  gid <- unlist(t(equals))
 
   if (parallel) {
     smp <- future.apply::future_.mapply(
@@ -305,12 +303,10 @@ st_multi_sample <- function(x, parallel = FALSE, ...) {
       MoreArgs = list(...),
       future.seed = TRUE
     )
-    smp <- sf::st_set_crs(do.call(c, smp), crs)
+    sf::st_set_crs(do.call(c, smp), crs)
   } else {
-    smp <- sf::st_sample(usel, sizes, ...)
+    sf::st_sample(usel, sizes, ...)
   }
-
-  smp[match(gid, rid)]
 }
 
 
