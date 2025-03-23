@@ -12,14 +12,19 @@ Encoding: UTF-8
 LazyData: true
 RoxygenNote: 7.3.2
 Roxygen: list(markdown = TRUE)
-Imports: 
-    httr2,
-    terra
 Depends: 
     R (>= 2.10)
+Imports:
+    cli,
+    rlang,
+    httr2,
+    terra,
+    sf
 Suggests: 
+    future.apply,
     ggplot2,
     giscoR,
+    tidycensus,
     knitr,
     rmarkdown
 VignetteBuilder: knitr
