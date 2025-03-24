@@ -63,58 +63,30 @@
 #' spherical earth. This approach is taken from the
 #' \href{https://ryanzomorrodi.github.io/centr/}{\code{centr}} package, which
 #' in turn is analogous to the ArcGIS Pro tool "Mean Center".
-wt_centroid <- function(x,
-                        weights,
-                        power = 1,
-                        reg_threshold = 10,
-                        reg_n = 100,
-                        of_largest_polygon = TRUE) {
+wt_centroid <- function(x, weights, ...) {
   UseMethod("wt_centroid")
 }
 
 
 #' @rdname wt_centroid
 #' @export
-#' @noRd
-wt_centroid.SpatVector <- function(x,
-                                   weights,
-                                   power = 1,
-                                   reg_threshold = 10,
-                                   reg_n = 100,
-                                   of_largest_polygon = TRUE) {
-  terra::vect(wt_centroid(
-    sf::st_as_sf(x),
-    weights,
-    power = power,
-    of_largest_polygon = of_largest_polygon
-  ))
+wt_centroid.SpatVector <- function(x, weights, ...) {
+  terra::vect(wt_centroid(sf::st_as_sf(x), weights, ...))
 }
 
 
 
 #' @rdname wt_centroid
 #' @export
-#' @noRd
-wt_centroid.sf <- function(x,
-                           weights,
-                           power = 1,
-                           reg_threshold = 10,
-                           reg_n = 100,
-                           of_largest_polygon = TRUE) {
+wt_centroid.sf <- function(x, weights, ...) {
   x_df <- sf::st_drop_geometry(x)
-  cent <- wt_centroid(
-    sf::st_geometry(x),
-    weights,
-    power = power,
-    of_largest_polygon = of_largest_polygon
-  )
+  cent <- wt_centroid(sf::st_geometry(x), weights, ...)
   sf::st_as_sf(x_df, geometry = cent)
 }
 
 
 #' @rdname wt_centroid
 #' @export
-#' @noRd
 wt_centroid.sfc <- function(x,
                             weights,
                             power = 1,
@@ -150,7 +122,7 @@ wt_centroid_single <- function(x,
                                reg_threshold = 10,
                                reg_n = 100) {
   x_terra <- terra::vect(x)
-  weights <- terra::vect(crop_any(weights, x))
+  weights <- crop_any(weights, x)
 
   if (is_spatial_vector(weights) && nrow(weights) < reg_threshold) {
     x_terra <- terra::spatSample(x_terra, size = reg_n, method = "regular")
@@ -183,13 +155,13 @@ wt_centroid_impl <- function(pts, wts = NULL, power = 1) {
 
   if (sf::st_is_longlat(pts)) {
     coords <- lonlat_to_cartesian(x, y)
-    cent <- do.call(cartesian_centroid, c(coords, wts = wts, power = power))
+    cent <- do.call(cartesian_centroid, c(coords, wts = list(wts), power = power))
     cent <- do.call(cartesian_to_lonlat, cent)
   } else {
     cent <- planar_centroid(x, y, wts = wts, power = power)
   }
 
-  sf::st_sfc(sf::st_point(cent), crs = sf::st_crs(pts))
+  sf::st_sfc(sf::st_point(unlist(cent)), crs = sf::st_crs(pts))
 }
 
 
@@ -212,7 +184,7 @@ cartesian_centroid <- function(x, y, z, wts = NULL, power = 1) {
   }
 
   l <- sqrt(sum((c(x_mean, y_mean, z_mean)) ^ 2))
-  c(x = x_mean / l, y = y_mean / l, z = z_mean / l)
+  list(x = x_mean / l, y = y_mean / l, z = z_mean / l)
 }
 
 
@@ -231,7 +203,17 @@ planar_centroid <- function(x, y, wts = NULL, power = 1) {
     y_mean <- sum(y * wts) / total
   }
 
-  c(x = x_mean, y = y_mean)
+  list(x = x_mean, y = y_mean)
+}
+
+
+cartesian_centroid <- function(x, y, z, wts = NULL, power = 1) {
+  cartesian_centroid_cpp(x, y, z, wts = wts %||% double(), power = power)
+}
+
+
+planar_centroid <- function(x, y, wts = NULL, power = 1) {
+  planar_centroid_cpp(x, y, z, wts = wts %||% double(), power = power)
 }
 
 

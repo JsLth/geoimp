@@ -65,7 +65,7 @@ Otherwise, arguments passed to \code{st_sample.sf}.}
 
 \item{method}{How to generate points from sampled polygons/cells.
 \itemize{
-\item{\code{"centroid"} (default) computes the geographic center}
+\item{\code{"centroid"} computes the geographic center}
 \item{\code{"random"} performs random polygon sampling. If \code{x} is a
 vector dataset, uses \code{\link[sf:st_sample]{st_sample}(..., type = "random")}.
 Can be very slow for larger polygons. If \code{x} is a raster dataset,
@@ -74,7 +74,12 @@ generates uniformly distributed raster values within the cell extent using
 \item{\code{"random_parallel"} is a parallelized alternative to
 \code{"random"}. Only available if \code{x} consists of vector data and
 the \code{future.apply} package is installed. This can be very useful
-if traditional random spatial sampling is too slow.}
+if traditional random spatial sampling is too slow. Only available for
+polygon sampling.}
+\item{\code{"random_cpp"} is a C++ alternative to \code{"random"}. It
+is much faster than both other random methods but I wrote it myself
+so there's a reasonable chance it produces junk. Only available for
+polygon sampling.}
 \item{Can also be a function or a purrr-style lambda taking at least one
 argument (the sampled points/polygons) and returning an object that can be
 coerced to \code{\link[sf:st_as_sfc]{sfc}}.

@@ -27,4 +27,6 @@ Suggests:
     tidycensus,
     knitr,
     rmarkdown
+LinkingTo:
+    cpp11
 VignetteBuilder: knitr

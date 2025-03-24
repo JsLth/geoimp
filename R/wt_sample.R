@@ -22,7 +22,7 @@
 #' no information about features.
 #' @param method How to generate points from sampled polygons/cells.
 #' \itemize{
-#'  \item{\code{"centroid"} (default) computes the geographic center}
+#'  \item{\code{"centroid"} computes the geographic center}
 #'  \item{\code{"random"} performs random polygon sampling. If \code{x} is a
 #'  vector dataset, uses \code{\link[sf:st_sample]{st_sample}(..., type = "random")}.
 #'  Can be very slow for larger polygons. If \code{x} is a raster dataset,
@@ -31,7 +31,12 @@
 #'  \item{\code{"random_parallel"} is a parallelized alternative to
 #'  \code{"random"}. Only available if \code{x} consists of vector data and
 #'  the \code{future.apply} package is installed. This can be very useful
-#'  if traditional random spatial sampling is too slow.}
+#'  if traditional random spatial sampling is too slow. Only available for
+#'  polygon sampling.}
+#'  \item{\code{"random_cpp"} is a C++ alternative to \code{"random"}. It
+#'  is much faster than both other random methods but I wrote it myself
+#'  so there's a reasonable chance it produces junk. Only available for
+#'  polygon sampling.}
 #'  \item{Can also be a function or a purrr-style lambda taking at least one
 #'  argument (the sampled points/polygons) and returning an object that can be
 #'  coerced to \code{\link[sf:st_as_sfc]{sfc}}.
@@ -105,6 +110,9 @@
 #' if (requireNamespace("future.apply")) {
 #'   wt_sample(bel_pop_agg, size = n, method = "random_parallel")
 #' }}
+#'
+#' # ... or by using C++
+#' wt_sample(bel_pop_agg, size = n, method = "random_cpp")
 #'
 #' \dontrun{
 #' library(tidycensus)
@@ -290,24 +298,58 @@ wt_sample_raster <- function(x,
 #' @param x An sf object containing polygons.
 #' @param parallel Whether to use parallel processing using futures.
 #' @noRd
-st_multi_sample <- function(x, parallel = FALSE, ...) {
+st_multi_sample <- function(x, backend = "default", ...) {
   crs <- sf::st_crs(x)
   usel <- sf::st_sfc(unique(sf::st_geometry(x)), crs = crs)
   equals <- sf::st_equals(usel, x)
   sizes <- lengths(equals)
 
-  if (parallel) {
-    smp <- future.apply::future_.mapply(
-      FUN = sf::st_sample,
-      dots = list(x = usel, size = sizes),
-      MoreArgs = list(...),
-      future.seed = TRUE
-    )
-    sf::st_set_crs(do.call(c, smp), crs)
-  } else {
-    sf::st_sample(usel, sizes, ...)
-  }
+  switch(
+    backend,
+    default = sf::st_sample(usel, sizes, ...),
+    future = st_sample_parallel(usel, sizes, crs, ...),
+    cpp = st_sample_cpp(usel, sizes, crs, ...)
+  )
 }
+
+
+st_sample_parallel <- function(x, size, crs = sf::st_crs(x), ...) {
+  smp <- future.apply::future_.mapply(
+    FUN = sf::st_sample,
+    dots = list(x = usel, size = sizes),
+    MoreArgs = list(...),
+    future.seed = TRUE
+  )
+  sf::st_set_crs(do.call(c, smp), crs)
+}
+
+
+st_sample_cpp <- function(x, size, crs = sf::st_crs(x), ...) {
+  if (sf::st_is_longlat(x)) {
+    cli::cli_warn(c(
+      "Samples might be inaccurate when `x` contains long/lat coordinates and `method == \"random_cpp\"`.",
+      "i" = "Transform `x` to projected coordinates or choose a different method."
+    ))
+  }
+
+  size <- as.integer(size)
+  poly_coords <- sfc_to_list(x)
+  smp <- sample_polygons_cpp(poly_coords, size)
+  smp <- lapply(smp, sf::st_multipoint)
+  sf::st_cast(sf::st_sfc(smp, crs = crs), "POINT")
+}
+
+
+sfc_to_list <- function(sfc) {
+  lapply(sf::st_geometry(sfc), function(geometry) {
+    coords <- as.data.frame(st_coordinates(geometry))
+    coords$L1 <- as.integer(coords$L1)
+    coords$L2 <- as.integer(coords$L2)
+    coords$L3 <- as.integer(coords$L3)
+    coords
+  })
+}
+
 
 
 #' Simple wrapper around sample.int

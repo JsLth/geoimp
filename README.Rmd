@@ -25,13 +25,15 @@ results from geocoding do not (fully) represent true locations. Geocoding
 results can be incomplete, inaccurate or aggregated to the closest areal
 polygon. Geoimputation is a method to make reasonable estimates of the true
 locations of faulty geocoded data by considering statistical assumptions or
-auxiliary data. On the other side, you might want to blur point data, e.g., to
-protect locations and identities of survey respondents. This approach is called
-geographic masking and also included in `{geoimp}`. The main functions include:
+auxiliary data. The main functions include:
 
-- `imp_incomplete`: Imputes incomplete point data
-- `imp_inaccurate`: Imputes inaccurate or centroid point data
-- `imp_geomask`: Masks exact geographical locations
+- `wt_strata`: Weighted two-stage stratified random spatial sampling
+- `wt_sample`: Weighted spatial random sampling
+- `wt_centroid`: Weighted centroids
+
+On the other side, you might want to blur point data, e.g., to
+protect locations and identities of survey respondents. This approach is called
+geographic masking and also included in `{geoimp}`.
 
 ## Installation
 
@@ -39,7 +41,18 @@ You can install the development version of geoimp like so:
 
 
 ```{r eval=FALSE}
-remotes::install_github("JsLth/geoimp")
+# install.packages("pak")
+pak::pkg_install("JsLth/geoimp")
 ```
 
+
+# Usage
+
+```{r}
+library(geoimp)
+library(giscoR)
+
+germany <- giscoR::gisco_get_nuts(country = "DE", nuts_level = 0)
+popgrid <- wp_data("DEU")
+```
 
