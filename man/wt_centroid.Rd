@@ -24,7 +24,8 @@ wt_centroid(x, weights, ...)
 )
 }
 \arguments{
-\item{x}{A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
+\item{x}{A spatial vector dataset (\code{\link[sf::st_as_sf]{sf}},
+\code{\link[sf::st_sfc]{sfc}}, \code{\link[terra::vect]{SpatVector}})
 containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
 \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 centroid for the entire area. If polygons are provided, computes a centroid
@@ -32,8 +33,12 @@ for each polygon area. In this case, points are generated either from the
 unweighted centroids of cell centers of \code{weights} or from regular point
 sampling (see \code{reg_threshold}).}
 
-\item{weights}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
-determine the location of weighted centroids.}
+\item{weights}{A spatial raster (\code{\link[terra:rast]{SpatRaster}} or
+\code{\link[stars:st_as_stars]{stars}}) or spatial vector dataset (
+\code{\link[sf::st_as_sf]{sf}}, \code{\link[terra::vect]{SpatVector}})
+containing weights to determine the location of weighted centroids. The
+first layer or column is interpreted as the weight feature. Note that it
+is recommended to use stars objects to optimize performance.}
 
 \item{power}{Numeric value that scales the impact of weighting.
 \itemize{
@@ -106,3 +111,12 @@ for progress bars. You can wrap the call using \code{\link{with_progress}}
 to show a progress bar. This works for all methods except \code{random_cpp}.
 }
 
+\examples{
+\donttest{germany <- giscoR::gisco_get_nuts(country = "DE", nuts_level = 2)
+popgrid <- wp_data("DEU")
+
+cent <- wt_centroid(germany, popgrid)
+terra::plot(popgrid)
+plot(sf::st_centroid(germany)$geometry, pch = 16, col = "red", add = TRUE)
+plot(cent$geometry, pch = 16, col = "green", add = TRUE)}
+}

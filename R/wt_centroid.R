@@ -4,16 +4,20 @@
 #' of a weighted centroid depends on the attributes of an underlying spatial
 #' weights dataset.
 #'
-#' @param x A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
+#' @param x A spatial vector dataset (\code{\link[sf::st_as_sf]{sf}},
+#' \code{\link[sf::st_sfc]{sfc}}, \code{\link[terra::vect]{SpatVector}})
 #' containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
 #' \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 #' centroid for the entire area. If polygons are provided, computes a centroid
 #' for each polygon area. In this case, points are generated either from the
 #' unweighted centroids of cell centers of \code{weights} or from regular point
 #' sampling (see \code{reg_threshold}).
-#' @param weights A spatial raster (\code{\link[terra:rast]{SpatRaster}}) or
-#' spatial vector dataset (\code{sf}, \code{SpatVector}) containing
-#' weights to determine the location of weighted centroids.
+#' @param weights A spatial raster (\code{\link[terra:rast]{SpatRaster}} or
+#' \code{\link[stars:st_as_stars]{stars}}) or spatial vector dataset (
+#' \code{\link[sf::st_as_sf]{sf}}, \code{\link[terra::vect]{SpatVector}})
+#' containing weights to determine the location of weighted centroids. The
+#' first layer or column is interpreted as the weight feature. Note that it
+#' is recommended to use stars objects to optimize performance.
 #' @param power Numeric value that scales the impact of weighting.
 #' \itemize{
 #'  \item{\code{power = 0} computes unweighted centroids}
@@ -73,6 +77,15 @@
 #' This function implements the \code{\link[progressr]{progressr}} standard
 #' for progress bars. You can wrap the call using \code{\link{with_progress}}
 #' to show a progress bar. This works for all methods except \code{random_cpp}.
+#'
+#' @examples
+#' \donttest{germany <- giscoR::gisco_get_nuts(country = "DE", nuts_level = 2)
+#' popgrid <- wp_data("DEU")
+#'
+#' cent <- wt_centroid(germany, popgrid)
+#' terra::plot(popgrid)
+#' plot(sf::st_centroid(germany)$geometry, pch = 16, col = "red", add = TRUE)
+#' plot(cent$geometry, pch = 16, col = "green", add = TRUE)}
 wt_centroid <- function(x, weights, ...) {
   UseMethod("wt_centroid")
 }
@@ -106,13 +119,13 @@ wt_centroid.sfc <- function(x,
                             parallel = FALSE) {
   check_geometry_type(x, c(points(), polygons()))
 
-  if (of_largest_polygon) {
-    x <- select_largest_polygon(x)
-  }
-
   if (all(sf::st_is(x, points())) || length(x) == 1) {
     wt_centroid_single(x, weights)
   } else if (all(sf::st_is(x, polygons()))) {
+    if (of_largest_polygon) {
+      x <- select_largest_polygon(x)
+    }
+
     rid <- seq_along(x)
     x_dedup <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
     gid <- unlist(sf::st_equals(x, x_dedup))
@@ -139,39 +152,44 @@ wt_centroid_single <- function(x,
                                power = 1,
                                reg_threshold = 10,
                                reg_n = 100) {
-  x_terra <- terra::vect(x)
   weights <- crop_any(weights, x)
+  longlat <- sf::st_is_longlat(x)
 
   if (is_spatial_vector(weights) && nrow(weights) < reg_threshold) {
     x <- sf::st_sample(x, size = reg_n, type = "regular")
   }
 
-  if (identical(terra::geomtype(x_terra), "polygons")) {
+  if (is_polygons(x)) {
     if (is_spatial_vector(weights)) {
       weights <- sf::st_as_sf(weights)
-      pts <- sf::st_centroid(sf::st_geometry(weights))
+      pts <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(weights)))
+      pts <- as.data.frame(pts)
+      names(pts) <- c("x", "y")
       wts <- weights[[1]]
-    } else {
-      cells <- as.data.frame(weights, xy = TRUE)
-      cells <- sf::st_as_sf(cells, coords = c("x", "y"), crs = crs(weights))
-      pts <- sf::st_geometry(cells)
-      wts <- cells[[1]]
+    } else if (is_terra(weights)) {
+      pts <- as.data.frame(weights, xy = TRUE)
+      wts <- pts[[3]]
+      pts[[3]] <- NULL
+    } else if (is_stars(weights)) {
+      pts <- as.data.frame(sf::st_coordinates(weights))
+      wts <- structure(weights[[1]], dim = NULL)
+      pts <- pts[!is.na(wts), ]
+      wts <- wts[!is.na(wts)]
     }
   } else {
-    pts <- sf::st_as_sf(x_terra)
-    wts <- terra::extract(weights, x_terra)[[2]]
+    pts <- as.data.frame(sf::st_coordinates(x))
+    wts <- terra::extract(weights, terra::vect(x))[[2]]
   }
 
-  wt_centroid_impl(pts, wts, power = power)
+  wt_centroid_impl(pts, wts, power = power, longlat = longlat)
 }
 
 
-wt_centroid_impl <- function(pts, wts = NULL, power = 1) {
-  coords <- sf::st_coordinates(pts)
-  x <- coords[, "X"]
-  y <- coords[, "Y"]
+wt_centroid_impl <- function(pts, wts = NULL, power = 1, longlat = TRUE) {
+  x <- pts$x
+  y <- pts$y
 
-  if (sf::st_is_longlat(pts)) {
+  if (longlat) {
     coords <- lonlat_to_cartesian(x, y)
     cent <- do.call(cartesian_centroid, c(coords, wts = list(wts), power = power))
     cent <- do.call(cartesian_to_lonlat, cent)
@@ -231,7 +249,7 @@ cartesian_centroid <- function(x, y, z, wts = NULL, power = 1) {
 
 
 planar_centroid <- function(x, y, wts = NULL, power = 1) {
-  planar_centroid_cpp(x, y, z, wts = wts %||% double(), power = power)
+  planar_centroid_cpp(x, y, wts = wts %||% double(), power = power)
 }
 
 

@@ -20,7 +20,8 @@ Imports:
     progressr,
     httr2,
     terra,
-    sf
+    sf,
+    stars
 Suggests: 
     future.apply,
     ggplot2,

@@ -1,10 +1,13 @@
-crop_any <- function(x, psu) {
-  if (is_spatial_raster(x)) {
-    x <- terra::crop(x, terra::vect(psu), mask = TRUE)
+crop_any <- function(x, y, mask = TRUE) {
+  if (is_spatraster(x)) {
+    terra::crop(x, terra::vect(y), mask = mask)
+  } else if (is_stars(x)) {
+    x[y]
   } else if (is_sf(x)) {
     suppressWarnings(sf::st_intersection(x, sf::st_geometry(psu)))
   } else if (is_spatial_vector(x)) {
-    terra::intersect(x, terra::vect(psu))
+    if (mask) y <- terra::ext(y)
+    terra::crop(x, terra::vect(y))
   } else {
     cls <- class(x)[[1]]
     geoimp_abort(sprintf("Cannot crop an object of class <%s>.", cls))
@@ -105,12 +108,15 @@ as_spatvect <- function(x, ...) {
 # }
 
 
-is_spatial_raster <- function(x) inherits(x, "SpatRaster")
+is_spatial_raster <- function(x) inherits(x, c("SpatRaster", "stars", "stars_proxy"))
 is_spatial_vector <- function(x) inherits(x, c("sf", "sfc", "SpatVector"))
 has_spatial_feature <- function(x) inherits(x, c("sf", "SpatVector"))
 is_points <- function(x) geom_type(x) %in% points()
 is_polygons <- function(x) geom_type(x) %in% polygons()
 is_sf <- function(x) inherits(x, c("sf", "sfc"))
+is_terra <- function(x) inherits(x, c("SpatRaster", "SpatVector"))
+is_stars <- function(x) inherits(x, c("stars", "stars_proxy"))
+is_spatraster <- function(x) inherits(x, "SpatRaster")
 polygons <- function() c("POLYGON", "MULTIPOLYGON")
 points <- function() c("POINT", "MULTIPOINT")
 vector_obj <- function() c("sf", "sfc", "SpatVector")
