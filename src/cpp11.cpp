@@ -19,6 +19,20 @@ extern "C" SEXP _geoimp_cartesian_centroid_cpp(SEXP x, SEXP y, SEXP z, SEXP wts,
     return cpp11::as_sexp(cartesian_centroid_cpp(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(x), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(y), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(z), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(wts), cpp11::as_cpp<cpp11::decay_t<double>>(power)));
   END_CPP11
 }
+// lonlat.cpp
+cpp11::list lonlat_to_cartesian(cpp11::doubles lon, cpp11::doubles lat);
+extern "C" SEXP _geoimp_lonlat_to_cartesian(SEXP lon, SEXP lat) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(lonlat_to_cartesian(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(lon), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(lat)));
+  END_CPP11
+}
+// lonlat.cpp
+cpp11::list cartesian_to_lonlat(cpp11::doubles x, cpp11::doubles y, cpp11::doubles z);
+extern "C" SEXP _geoimp_cartesian_to_lonlat(SEXP x, SEXP y, SEXP z) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cartesian_to_lonlat(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(x), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(y), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(z)));
+  END_CPP11
+}
 // sample.cpp
 cpp11::list sample_polygons_cpp(cpp11::list polygons, cpp11::integers sizes);
 extern "C" SEXP _geoimp_sample_polygons_cpp(SEXP polygons, SEXP sizes) {
@@ -30,6 +44,8 @@ extern "C" SEXP _geoimp_sample_polygons_cpp(SEXP polygons, SEXP sizes) {
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
     {"_geoimp_cartesian_centroid_cpp", (DL_FUNC) &_geoimp_cartesian_centroid_cpp, 5},
+    {"_geoimp_cartesian_to_lonlat",    (DL_FUNC) &_geoimp_cartesian_to_lonlat,    3},
+    {"_geoimp_lonlat_to_cartesian",    (DL_FUNC) &_geoimp_lonlat_to_cartesian,    2},
     {"_geoimp_planar_centroid_cpp",    (DL_FUNC) &_geoimp_planar_centroid_cpp,    4},
     {"_geoimp_sample_polygons_cpp",    (DL_FUNC) &_geoimp_sample_polygons_cpp,    2},
     {NULL, NULL, 0}

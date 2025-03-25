@@ -8,6 +8,14 @@ cartesian_centroid_cpp <- function(x, y, z, wts, power) {
   .Call(`_geoimp_cartesian_centroid_cpp`, x, y, z, wts, power)
 }
 
+lonlat_to_cartesian <- function(lon, lat) {
+  .Call(`_geoimp_lonlat_to_cartesian`, lon, lat)
+}
+
+cartesian_to_lonlat <- function(x, y, z) {
+  .Call(`_geoimp_cartesian_to_lonlat`, x, y, z)
+}
+
 sample_polygons_cpp <- function(polygons, sizes) {
   .Call(`_geoimp_sample_polygons_cpp`, polygons, sizes)
 }
