@@ -41,5 +41,5 @@ cpp11::list cartesian_to_lonlat(cpp11::doubles x, cpp11::doubles y, cpp11::doubl
     }
   }
 
-  return cpp11::writable::list({"lat"_nm = lat, "lon"_nm = lon});
+  return cpp11::writable::list({"lon"_nm = lon, "lat"_nm = lat});
 }
