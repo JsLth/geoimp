@@ -9,10 +9,11 @@
 #' \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 #' centroid for the entire area. If polygons are provided, computes a centroid
 #' for each polygon area. In this case, points are generated either from the
-#' unweighted centroids or cell centers of \code{weights} or from regular point
+#' unweighted centroids of cell centers of \code{weights} or from regular point
 #' sampling (see \code{reg_threshold}).
-#' @param weights A \code{\link[terra:rast]{SpatRaster}} containing weights to
-#' determine the location of weighted centroids.
+#' @param weights A spatial raster (\code{\link[terra:rast]{SpatRaster}}) or
+#' spatial vector dataset (\code{sf}, \code{SpatVector}) containing
+#' weights to determine the location of weighted centroids.
 #' @param power Numeric value that scales the impact of weighting.
 #' \itemize{
 #'  \item{\code{power = 0} computes unweighted centroids}
@@ -30,6 +31,10 @@
 #' @param of_largest_polygon If \code{TRUE} and \code{x} contains
 #' \code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
 #' Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.
+#' @param parallel Whether to use parallelize centroid computation. If
+#' \code{TRUE}, uses the \code{\link[future.apply]{future.apply}} package
+#' to compute centroids asynchronously for each geometry. Can be useful for
+#' datasets with many (i.e. 500 or more) polygons. Defaults to \code{FALSE}.
 #'
 #' @returns An object of class \code{sfc} with the same length as \code{x}.
 #' If an \code{sf} or \code{SpatVector} object is provided, only replaces the
@@ -63,6 +68,11 @@
 #' spherical earth. This approach is taken from the
 #' \href{https://ryanzomorrodi.github.io/centr/}{\code{centr}} package, which
 #' in turn is analogous to the ArcGIS Pro tool "Mean Center".
+#'
+#' @section Progress bars:
+#' This function implements the \code{\link[progressr]{progressr}} standard
+#' for progress bars. You can wrap the call using \code{\link{with_progress}}
+#' to show a progress bar. This works for all methods except \code{random_cpp}.
 wt_centroid <- function(x, weights, ...) {
   UseMethod("wt_centroid")
 }
@@ -92,26 +102,34 @@ wt_centroid.sfc <- function(x,
                             power = 1,
                             reg_threshold = 10,
                             reg_n = 100,
-                            of_largest_polygon = TRUE) {
+                            of_largest_polygon = TRUE,
+                            parallel = FALSE) {
   check_geometry_type(x, c(points(), polygons()))
 
   if (of_largest_polygon) {
     x <- select_largest_polygon(x)
   }
 
-  if (all(sf::st_is(x, points()))) {
+  if (all(sf::st_is(x, points())) || length(x) == 1) {
     wt_centroid_single(x, weights)
   } else if (all(sf::st_is(x, polygons()))) {
-    x_list <- split(x, seq_len(NROW(x)))
-    out <- lapply(
-      x_list,
-      wt_centroid_single,
-      weights = weights,
-      power = power,
-      reg_threshold = reg_threshold,
-      reg_n = reg_n
+    rid <- seq_along(x)
+    x_dedup <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
+    gid <- unlist(sf::st_equals(x, x_dedup))
+    x_dedup <- split(x, rid)
+
+    out <- pmapply(
+      x_dedup,
+      fun = wt_centroid_single,
+      more_args = list(
+        weights = weights,
+        power = power,
+        reg_threshold = reg_threshold,
+        reg_n = reg_n
+      ),
+      parallel = parallel
     )
-    do.call(c, out)
+    do.call(c, out)[match(rid, unlist(gid))]
   }
 }
 
@@ -125,20 +143,20 @@ wt_centroid_single <- function(x,
   weights <- crop_any(weights, x)
 
   if (is_spatial_vector(weights) && nrow(weights) < reg_threshold) {
-    x_terra <- terra::spatSample(x_terra, size = reg_n, method = "regular")
+    x <- sf::st_sample(x, size = reg_n, type = "regular")
   }
 
   if (identical(terra::geomtype(x_terra), "polygons")) {
     if (is_spatial_vector(weights)) {
-      cent <- terra::centroids(as_spatvect(weights))
-      cells <- as.data.frame(cent, geom = "xy")
+      weights <- sf::st_as_sf(weights)
+      pts <- sf::st_centroid(sf::st_geometry(weights))
+      wts <- weights[[1]]
     } else {
       cells <- as.data.frame(weights, xy = TRUE)
+      cells <- sf::st_as_sf(cells, coords = c("x", "y"), crs = crs(weights))
+      pts <- sf::st_geometry(cells)
+      wts <- cells[[1]]
     }
-
-    cells <- sf::st_as_sf(cells, coords = c("x", "y"), crs = crs(weights))
-    pts <- sf::st_geometry(cells)
-    wts <- cells[[1]]
   } else {
     pts <- sf::st_as_sf(x_terra)
     wts <- terra::extract(weights, x_terra)[[2]]

@@ -177,6 +177,20 @@ wt_sample.sf <- function(x,
   x[[1]] <- ifelse(x[[1]] < 0, NA, x[[1]])
   sf::st_agr(x) <- "constant"
 
+  if (identical(method, "random_parallel")) {
+    check_loadable("future.apply", "use method {.val random_parallel}")
+  }
+
+  if (identical(method, "random_cpp") && sf::st_is_longlat(x)) {
+    cli::cli_warn(c(
+      "!" = paste(
+        "Samples might be inaccurate when `x` contains long/lat coordinates",
+        "and `method` is {.val random_cpp}."
+      ),
+      "i" = "Transform `x` to projected coordinates or choose a different method."
+    ))
+  }
+
   wt_sample_vector(
     x,
     size = size,
@@ -244,11 +258,13 @@ wt_sample_vector <- function(x,
   if (identical(method, "centroid")) {
     sel <- sf::st_centroid(sel, of_largest_polygon = of_largest_polygon)
     sf::st_geometry(sel)
-  } else if (identical(method, "random")) {
-    st_multi_sample(sel, ...)
-  } else if (identical(method, "random_parallel")) {
-    check_loadable("future.apply")
-    st_multi_sample(sel, parallel = TRUE, ...)
+  } else if (method %in% c("random", "random_parallel", "random_cpp")) {
+    switch(
+      method,
+      random = st_multi_sample(sel, ...),
+      random_parallel = st_multi_sample(sel, backend = "future", ...),
+      random_cpp = st_multi_sample(sel, backend = "cpp", ...)
+    )
   } else if (is_rlang_fn(method)) {
     method <- rlang::as_function(method)
     method(sel, ...)
@@ -306,32 +322,31 @@ st_multi_sample <- function(x, backend = "default", ...) {
 
   switch(
     backend,
-    default = sf::st_sample(usel, sizes, ...),
+    default = st_sample_poly(usel, sizes, crs, ...),
     future = st_sample_parallel(usel, sizes, crs, ...),
     cpp = st_sample_cpp(usel, sizes, crs, ...)
   )
 }
 
 
+st_sample_poly <- function(x, size, crs = sf::st_crs(x), ...) {
+  smp <- pmapply(usel, sizes, fun = sf::st_sample, MoreArgs = list(...))
+  sf::st_set_crs(do.call(c, smp), crs)
+}
+
+
 st_sample_parallel <- function(x, size, crs = sf::st_crs(x), ...) {
-  smp <- future.apply::future_.mapply(
-    FUN = sf::st_sample,
-    dots = list(x = usel, size = sizes),
+  smp <- pmapply(
+    x, size,
+    fun = sf::st_sample,
     MoreArgs = list(...),
-    future.seed = TRUE
+    popts = list(future.seed = TRUE)
   )
   sf::st_set_crs(do.call(c, smp), crs)
 }
 
 
 st_sample_cpp <- function(x, size, crs = sf::st_crs(x), ...) {
-  if (sf::st_is_longlat(x)) {
-    cli::cli_warn(c(
-      "Samples might be inaccurate when `x` contains long/lat coordinates and `method == \"random_cpp\"`.",
-      "i" = "Transform `x` to projected coordinates or choose a different method."
-    ))
-  }
-
   size <- as.integer(size)
   poly_coords <- sfc_to_list(x)
   smp <- sample_polygons_cpp(poly_coords, size)
@@ -342,10 +357,12 @@ st_sample_cpp <- function(x, size, crs = sf::st_crs(x), ...) {
 
 sfc_to_list <- function(sfc) {
   lapply(sf::st_geometry(sfc), function(geometry) {
-    coords <- as.data.frame(st_coordinates(geometry))
+    coords <- as.data.frame(sf::st_coordinates(geometry))
     coords$L1 <- as.integer(coords$L1)
     coords$L2 <- as.integer(coords$L2)
-    coords$L3 <- as.integer(coords$L3)
+    if ("L3" %in% names(coords)) {
+      coords$L3 <- as.integer(coords$L3)
+    }
     coords
   })
 }

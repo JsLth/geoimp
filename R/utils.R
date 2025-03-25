@@ -108,33 +108,6 @@ between <- function(x, lower, upper) {
 }
 
 
-pmapply <- function(...,
-                    fun,
-                    more_args = list(),
-                    progress = FALSE,
-                    progress_msg = "Computing") {
-  args <- list(...)
-  fun <- match.fun(fun)
-  fun_progress <- function(..., pid = NULL, args) {
-    if (!is.null(pid)) cli::cli_progress_update(id = pid)
-    do.call(fun, c(list(...), args))
-  }
-
-  pid <- if (progress) {
-    cli::cli_progress_bar(
-      format = paste(progress_msg, pbar_fmt()),
-      total = length(args[[1]])
-    )
-  }
-
-  .mapply(
-    fun_progress,
-    dots = args,
-    MoreArgs = list(pid = pid, args = more_args)
-  )
-}
-
-
 is_file_ext <- function(x, ext) {
   grepl(sprintf("\\.%s$", ext), x)
 }
@@ -142,11 +115,6 @@ is_file_ext <- function(x, ext) {
 
 is_rlang_fn <- function(x) {
   rlang::is_function(x) || rlang::is_formula(x)
-}
-
-
-pbar_fmt <- function() {
-  "{cli::pb_current}/{cli::pb_total} {cli::pb_bar} | {cli::pb_eta_str}"
 }
 
 

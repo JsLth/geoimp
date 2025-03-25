@@ -2,9 +2,26 @@
 % Please edit documentation in R/wt_centroid.R
 \name{wt_centroid}
 \alias{wt_centroid}
+\alias{wt_centroid.SpatVector}
+\alias{wt_centroid.sf}
+\alias{wt_centroid.sfc}
 \title{Weighted centroids}
 \usage{
 wt_centroid(x, weights, ...)
+
+\method{wt_centroid}{SpatVector}(x, weights, ...)
+
+\method{wt_centroid}{sf}(x, weights, ...)
+
+\method{wt_centroid}{sfc}(
+  x,
+  weights,
+  power = 1,
+  reg_threshold = 10,
+  reg_n = 100,
+  of_largest_polygon = TRUE,
+  parallel = FALSE
+)
 }
 \arguments{
 \item{x}{A spatial vector dataset (\code{sf}, \code{sfc}, \code{SpatVector})
@@ -12,7 +29,7 @@ containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
 \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 centroid for the entire area. If polygons are provided, computes a centroid
 for each polygon area. In this case, points are generated either from the
-unweighted centroids or cell centers of \code{weights} or from regular point
+unweighted centroids of cell centers of \code{weights} or from regular point
 sampling (see \code{reg_threshold}).}
 
 \item{weights}{A \code{\link[terra:rast]{SpatRaster}} containing weights to
@@ -38,6 +55,11 @@ approximately how many points the regular grid should consist of.}
 \item{of_largest_polygon}{If \code{TRUE} and \code{x} contains
 \code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
 Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.}
+
+\item{parallel}{Whether to use parallelize centroid computation. If
+\code{TRUE}, uses the \code{\link[future.apply]{future.apply}} package
+to compute centroids asynchronously for each geometry. Can be useful for
+datasets with many (i.e. 500 or more) polygons. Defaults to \code{FALSE}.}
 }
 \value{
 An object of class \code{sfc} with the same length as \code{x}.
@@ -77,3 +99,10 @@ spherical earth. This approach is taken from the
 \href{https://ryanzomorrodi.github.io/centr/}{\code{centr}} package, which
 in turn is analogous to the ArcGIS Pro tool "Mean Center".
 }
+\section{Progress bars}{
+
+This function implements the \code{\link[progressr]{progressr}} standard
+for progress bars. You can wrap the call using \code{\link{with_progress}}
+to show a progress bar. This works for all methods except \code{random_cpp}.
+}
+

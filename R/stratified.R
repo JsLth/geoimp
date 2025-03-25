@@ -209,8 +209,8 @@ wt_strata.sfc <- function(x,
         "Points in `x` are not fully within `psu`.",
         "This means that some points in `x` fall outside of any boundaries in `psu`.",
         "You can try the following:",
-        " " = "Select the nearest PSUs using `sf::st_nearest_feature`?",
-        " " = "Compute representative centroids using `sf::st_centroid(of_largest_polygon = TRUE)`"
+        " " = "- Select the nearest PSUs using `sf::st_nearest_feature`?",
+        " " = "- Compute representative centroids using `sf::st_centroid(of_largest_polygon = TRUE)`"
       )
     }
   }

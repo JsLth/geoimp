@@ -17,6 +17,7 @@ Depends:
 Imports:
     cli,
     rlang,
+    progressr,
     httr2,
     terra,
     sf

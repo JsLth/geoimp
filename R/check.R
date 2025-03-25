@@ -96,7 +96,7 @@ check_loadable <- function(x, use = "perform this action") {
   cond <- loadable(x)
   if (!cond) {
     geoimp_abort(
-      sprintf("Package %s is required to %s.", use),
+      sprintf("Package %s is required to %s.", x, use),
       extra = sprintf("Install it using `install.packages(%s)`", x)
     )
   }
