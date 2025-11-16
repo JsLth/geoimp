@@ -45,7 +45,7 @@ pbar_fmt <- function() {
 
 pmapply <- function(..., fun, more_args = list(), parallel = FALSE, popts = list()) {
   rlang::check_dots_used()
-  args <- list(...)
+  args <- drop_null(list(...))
   fun <- rlang::as_function(fun)
   p <- progressr::progressor(along = args[[1]])
   fun <- progressively(fun, p = p)

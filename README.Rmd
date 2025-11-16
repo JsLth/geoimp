@@ -9,14 +9,26 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "man/figures/README-",
-  out.width = "100%"
+  out.width = "100%",
+  warning = FALSE,
+  message = FALSE,
+  dev = "ragg_png",
+  dpi = 200
 )
+
+knitr::knit_hooks$set(crop = knitr::hook_pdfcrop)
 ```
 
 # geoimp <img src="man/figures/logo.png" align="right" height="139"/>
 
 <!-- badges: start -->
 
+[![R-CMD-check](https://github.com/jslth/ffm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jslth/ffm/actions/workflows/R-CMD-check.yaml)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![CRAN status](https://www.r-pkg.org/badges/version/geoimp)](https://CRAN.R-project.org/package=geoimp)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/geoimp)](https://cran.r-project.org/package=geoimp)
+[![Codecov test coverage](https://codecov.io/gh/jslth/geoimp/branch/main/graph/badge.svg)](https://codecov.io/gh/jslth/geoimp?branch=main)
+[![CodeFactor](https://www.codefactor.io/repository/github/jslth/ffm/badge/main)](https://www.codefactor.io/repository/github/jslth/ffm/overview/main)
 <!-- badges: end -->
 
 The goal of `{geoimp}` is to provide an R framework to geoimpute or pseudocode
@@ -31,9 +43,6 @@ auxiliary data. The main functions include:
 - `wt_sample`: Weighted spatial random sampling
 - `wt_centroid`: Weighted centroids
 
-On the other side, you might want to blur point data, e.g., to
-protect locations and identities of survey respondents. This approach is called
-geographic masking and also included in `{geoimp}`.
 
 ## Installation
 
@@ -46,13 +55,112 @@ pak::pkg_install("JsLth/geoimp")
 ```
 
 
-# Usage
+# Basic example
+
+Imagine you have georeferenced survey data containing items on income and rurality.
+
+```{r, message=FALSE, warning=FALSE}
+library(geoimp)
+library(sf)
+library(terra)
+
+dummy <- dummy_data()
+dummy$x
+```
+
+As you can see, the coordinates are all the same, x: 2 / y: 2. The reason for this is that in the original survey dataset, each respondent was only assigned an administrative area identifier. Each respondent was georeferenced by linking these administrative area by their identifiers. This is a common step in survey research that ensures anonymity of survey respondents. The downside is that it results in something like this:
 
 ```{r}
-library(geoimp)
-library(giscoR)
+library(ggplot2)
 
-germany <- giscoR::gisco_get_nuts(country = "DE", nuts_level = 0)
-popgrid <- wp_data("DEU")
+ggplot() +
+  geom_sf(data = dummy$areas, fill = NA) +
+  geom_sf(data = dummy$survey, aes(color = income), size = 2) +
+  scale_color_discrete("Income") +
+  theme_void()
+```
+
+Each coordinate is the centroid (the center point) of their assigned administrative area. This means you cannot make out any spatial patterns, you cannot map the results and, most importantly, you cannot perform any spatial analysis or spatial modeling. Also, looking at where people actually live, we see:
+
+```{r}
+library(tidyterra)
+
+ggplot() +
+  geom_spatraster(data = dummy$pop, aes(fill = pop)) +
+  geom_sf(data = dummy$survey, aes(color = income), size = 2) +
+  scale_fill_viridis_c("Population") +
+  scale_color_discrete("Income") +
+  guides(fill = guide_legend(order = 1), color = guide_legend(order = 2)) +
+  theme_void()
+```
+
+Neither of the centroids represent where the people in the survey live nor where people generally live. A traditional way to handle this is to compute a _population-weighted centroid_.
+
+```{r}
+pop_centroid <- wt_centroid(dummy$areas, dummy$pop)
+
+ggplot() +
+  geom_spatraster(data = dummy$pop, aes(fill = pop)) +
+  geom_sf(data = pop_centroid, size = 2) +
+  scale_fill_viridis_c("Population") +
+  theme_void()
+```
+
+This solves one problem: centroids having no relation to their underlying context. But the points are still stacked on top of each other. Another way could be to do spatial sampling using population weights.
+
+```{r}
+set.seed(123)
+pop_sample <- wt_strata(dummy$survey, dummy$pop, psu = dummy$areas, method = "random")
+
+ggplot() +
+  geom_spatraster(data = dummy$pop, aes(fill = pop)) +
+  geom_sf(data = pop_sample, aes(color = place_type), size = 2) +
+  scale_fill_viridis_c("Population") +
+  scale_color_discrete("Place type") +
+  theme_void()
+```
+
+Now each respondent is spread out and the randomness is sort of controlled by specifying population weights. This allows us to do spatial analysis. But is it really meaningful? After all, we can see that some respondents who said they live in a village are sampled near the city center. Clearly, knowing where people _generally_ live is not always enough.
+
+The `wt_strata()` function allows you to link external weights data with information from survey respondents. The goal is to sample people who say they live in low-density areas only in low-density areas. Or people who say they live in low-income areas only in low-income areas. Or other combinations. To do this, you need a "lookup table" that links contextual information to surveyed information. In other words, which population density corresponds to which value in the survey item?
+
+```{r}
+lookup <- create_lookup(dummy$pop, dummy$survey$place_type)
+lookup
+```
+
+The default in `create_lookup()` is to use quantile breaks but it probably makes sense to consult existing typologies or base this off empirical results. When using this in `wt_strata()`, points are sampled in grid cells of the population raster ranging between 50 and 280 people if the survey respondent said they live in a village.
+
+```{r}
+pop_geoimp <- wt_strata(
+  dummy$survey,
+  dummy$pop,
+  psu = dummy$areas,
+  ssu = dummy$survey$place_type,
+  lookup = lookup,
+  method = "random",
+  replace = TRUE
+)
+
+ggplot() +
+  geom_spatraster(data = dummy$pop, aes(fill = pop)) +
+  geom_sf(data = pop_geoimp, aes(color = place_type), size = 2) +
+  scale_fill_viridis_c("Population") +
+  scale_color_discrete("Place type") +
+  theme_void()
+```
+
+As you can see, the sampled points are not clustered around the population center anymore. Pink points (city dwellers) are clustered around the population center and orange points (rural dwellers) are clustered in the top-right corner where population density is low.
+
+Of course, neither the raster nor the lookup table have to reference population data. The same could be done with any survey attribute that can be reasonably matched to any context data. For example, given a raster on income levels per cell:
+
+```{r}
+as_lookup(list(
+  "<=1000" = c(0, 1000),
+  "1001-2000" = c(1000, 2000),
+  "2001-3000" = c(2000, 3000),
+  "3001-4000" = c(3000, 4000),
+  ">4000" = c(4000, Inf)
+), closure = "right")
 ```
 

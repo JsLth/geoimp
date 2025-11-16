@@ -140,7 +140,7 @@ wt_sample <- function(x, size, weights, ...) {
 #' @export
 #' @rdname wt_sample
 wt_sample.sfc <- function(x, size, weights, ...) {
-  check_vector(weights, size = nrow(x))
+  check_vector(weights, ptype = numeric(), size = nrow(x))
   wt_sample(
     sf::st_sf(weight = weights, geometry = x, agr = "constant"),
     size = size,

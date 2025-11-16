@@ -156,8 +156,7 @@ wt_strata.sfc <- function(x,
     check_class(psu, vector_obj())
     check_geometry_type(psu, polygons())
     check_geometry_type(x, points())
-  } else {
-    check_geometry_type(x, polygons())
+    check_crs(x, psu)
   }
 
   if (!is.null(ssu) && is.null(lookup)) {
@@ -224,12 +223,19 @@ wt_strata.sfc <- function(x,
   # grouped_rid: row id grouped by group id
   # sid: secondary gid (identifier of `x` in `ssu`)
   rid <- ids %||% seq_along(x)
-  psu <- psu[sort(unique(gid))]
-  psu <- split(psu, seq_along(psu))
-  ssu <- split(ssu, gid)
+
+  if (is.null(ssu)) {
+    psu <- psu[sort(gid)]
+    psu <- split(psu, seq_along(psu))
+  } else {
+    psu <- psu[sort(unique(gid))]
+    psu <- split(psu, seq_along(psu))
+    ssu <- split(ssu, gid)
+  }
+
   grouped_rid <- split(ids %||% rid, gid)
   imp <- pmapply(
-    psu, ssu, grouped_rid,
+    psu = psu, ssu = ssu, gid = grouped_rid,
     fun = wt_strata_psu,
     more_args = list(
       weights = weights,
@@ -238,8 +244,6 @@ wt_strata.sfc <- function(x,
       void_threshold = void_threshold,
       reuse_weights = reuse_weights
     ),
-    progress = isTRUE(progress),
-    progress_msg = sprintf("Geoimputing PSU %s", pbar_fmt()),
     ...
   )
 
@@ -248,13 +252,13 @@ wt_strata.sfc <- function(x,
 
 
 wt_strata_psu <- function(psu,
-                          ssu,
+                          ssu = NULL,
                           gid,
                           weights,
-                          lookup,
-                          adj_threshold,
-                          void_threshold,
-                          reuse_weights,
+                          lookup = NULL,
+                          adj_threshold = FALSE,
+                          void_threshold = FALSE,
+                          reuse_weights = TRUE,
                           ...) {
   weights <- crop_any(weights, psu)
 
@@ -292,9 +296,9 @@ wt_strata_ssu <- function(group,
                           size,
                           weights,
                           lookup,
-                          adj_threshold,
-                          void_threshold,
-                          reuse_weights,
+                          adj_threshold = FALSE,
+                          void_threshold = FALSE,
+                          reuse_weights = TRUE,
                           ...) {
   threshold <- lookup[[group]]
 
@@ -310,7 +314,14 @@ wt_strata_ssu <- function(group,
   }
 
   if (is_spatial_raster(weights)) {
-    weights[!between(weights, threshold[1], threshold[2])] <- NA
+    within_threshold <- between(
+      weights,
+      threshold[1],
+      threshold[2],
+      close_lower = attr(threshold, "close_left"),
+      close_upper = attr(threshold, "close_right")
+    )
+    weights[!within_threshold] <- NA
     check_weights_overflow(weights, size, ...)
     samp <- wt_sample_raster(
       weights,

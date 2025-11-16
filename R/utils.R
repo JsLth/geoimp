@@ -13,6 +13,11 @@ drop_na <- function(x) {
 }
 
 
+drop_null <- function(x) {
+  x[!vapply(x, is.null, logical(1))]
+}
+
+
 as_df <- function(x) {
   if (loadable("tibble")) {
     tibble::as_tibble(x)
@@ -103,8 +108,20 @@ to_title <- function(x) {
 }
 
 
-between <- function(x, lower, upper) {
-  x >= lower & x <= upper
+between <- function(x, lower, upper, close_lower = TRUE, close_upper = TRUE) {
+  lower <- if (close_lower) {
+    x >= lower
+  } else {
+    x > lower
+  }
+
+  upper <- if (close_upper) {
+    x <= upper
+  } else {
+    x < upper
+  }
+
+  lower & upper
 }
 
 

@@ -2,9 +2,25 @@
 % Please edit documentation in R/lookup.R
 \name{create_lookup}
 \alias{create_lookup}
+\alias{as_lookup}
+\alias{as_lookup.list}
+\alias{as_lookup.data.frame}
 \title{Lookup table generator}
 \usage{
-create_lookup(weights, ssu, style = "quantile", ..., drop_zero = TRUE)
+create_lookup(
+  weights,
+  ssu,
+  style = "quantile",
+  closure = "left",
+  ...,
+  drop_zero = TRUE
+)
+
+as_lookup(x, ...)
+
+\method{as_lookup}{list}(x, ..., closure = "left")
+
+\method{as_lookup}{data.frame}(x, ..., closure = "left")
 }
 \arguments{
 \item{weights}{An object of class \code{sf}, \code{sfc}, \code{SpatVector},
@@ -18,10 +34,17 @@ ordinal and ordered ascending.}
 \code{\link[classInt]{classIntervals}}.}
 
 \item{...}{Further arguments passed to
-\code{\link[classInt]{classIntervals}}.}
+\code{\link[classInt]{classIntervals}}. For \code{as_lookup}, arguments
+passed to other methods.}
 
 \item{drop_zero}{Whether to remove all zeroes from \code{weights}. Can be
 useful to prevent biases in rasters that are predominantly zero.}
+
+\item{x}{A named list or dataframe containing interval information.
+Lists are expected to be named and contain two numeric values per list
+element (the lower and upper boundaries). Dataframes are expected to
+contain at least three columns where the first column is the factor value
+and the other two columns are the lower and upper boundaries.}
 }
 \value{
 A lookup table, i.e. a named list containing a range of values
@@ -32,4 +55,31 @@ Generate a lookup table by deriving class intervals. Wrapper around
 \code{\link[classInt]{classIntervals}}. Lookup tables are generally used
 as a reference to partition secondary sampling units in
 \code{\link{wt_strata}}.
+
+For converting a named list or dataframe with threshold intervals, use
+\code{as_lookup}.
+}
+\examples{
+dummy <- dummy_data()
+
+# derive lookup table from data
+create_lookup(dummy$pop, dummy$survey$place_type)
+create_lookup(dummy$pop, dummy$survey$place_type, style = "kmeans")
+
+# convert list to lookup table
+lookup_list <- list(
+  Village = c(0, 300),
+  Town = c(300, 800),
+  Suburb = c(800, 1500),
+  City = c(1500, 2500)
+)
+as_lookup(lookup_list)
+
+# convert dataframe to lookup table
+lookup_df <- data.frame(
+  category = c("Village", "Town", "Suburb", "City"),
+  lower = c(0, 300, 800, 1500),
+  upper = c(300, 800, 1500, 2500)
+)
+as_lookup(lookup_df)
 }

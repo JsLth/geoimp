@@ -120,7 +120,8 @@ wt_centroid.sfc <- function(x,
   check_geometry_type(x, c(points(), polygons()))
 
   if (all(sf::st_is(x, points())) || length(x) == 1) {
-    wt_centroid_single(x, weights)
+    out <- wt_centroid_single(x, weights)
+    out <- sf::st_sfc(rep(out, length(x)))
   } else if (all(sf::st_is(x, polygons()))) {
     if (of_largest_polygon) {
       x <- select_largest_polygon(x)
@@ -142,8 +143,11 @@ wt_centroid.sfc <- function(x,
       ),
       parallel = parallel
     )
-    do.call(c, out)[match(rid, unlist(gid))]
+    out <- do.call(c, out)[match(rid, unlist(gid))]
   }
+
+  sf::st_crs(out) <- sf::st_crs(x)
+  out
 }
 
 
@@ -152,7 +156,13 @@ wt_centroid_single <- function(x,
                                power = 1,
                                reg_threshold = 10,
                                reg_n = 100) {
-  weights <- crop_any(weights, x)
+  bounds <- x
+  if (is_points(x)) {
+    bounds <- sf::st_as_sfc(sf::st_bbox(x))
+    bounds <- sf::st_buffer(bounds, dist = max(terra::res(weights)))
+  }
+
+  weights <- crop_any(weights, bounds)
   longlat <- sf::st_is_longlat(x)
 
   if (is_spatial_vector(weights) && nrow(weights) < reg_threshold) {
@@ -181,6 +191,7 @@ wt_centroid_single <- function(x,
     wts <- terra::extract(weights, terra::vect(x))[[2]]
   }
 
+  names(pts) <- c("x", "y")
   wt_centroid_impl(pts, wts, power = power, longlat = longlat)
 }
 
@@ -197,7 +208,7 @@ wt_centroid_impl <- function(pts, wts = NULL, power = 1, longlat = TRUE) {
     cent <- planar_centroid(x, y, wts = wts, power = power)
   }
 
-  sf::st_sfc(sf::st_point(unlist(cent)), crs = sf::st_crs(pts))
+  sf::st_sfc(sf::st_point(unlist(cent)))
 }
 
 
