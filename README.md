@@ -5,7 +5,7 @@
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/jslth/ffm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jslth/ffm/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/jslth/geoimp/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jslth/geoimp/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![CRAN
@@ -14,7 +14,7 @@ status](https://www.r-pkg.org/badges/version/geoimp)](https://CRAN.R-project.org
 downloads](https://cranlogs.r-pkg.org/badges/geoimp)](https://cran.r-project.org/package=geoimp)
 [![Codecov test
 coverage](https://codecov.io/gh/jslth/geoimp/branch/main/graph/badge.svg)](https://codecov.io/gh/jslth/geoimp?branch=main)
-[![CodeFactor](https://www.codefactor.io/repository/github/jslth/ffm/badge/main)](https://www.codefactor.io/repository/github/jslth/ffm/overview/main)
+[![CodeFactor](https://www.codefactor.io/repository/github/jslth/geoimp/badge/main)](https://www.codefactor.io/repository/github/jslth/geoimp/overview/main)
 <!-- badges: end -->
 
 The goal of `{geoimp}` is to provide an R framework to geoimpute or
@@ -49,8 +49,24 @@ library(sf)
 library(terra)
 
 dummy <- dummy_data()
-dummy$x
-#> NULL
+dummy$survey
+#> Simple feature collection with 50 features and 2 fields
+#> Geometry type: POINT
+#> Dimension:     XY
+#> Bounding box:  xmin: 1.166667 ymin: 1.166667 xmax: 2.833333 ymax: 2.833333
+#> Projected CRS: +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> First 10 features:
+#>    place_type    income                  geometry
+#> 1     Village 3001-4000 POINT (2.833333 1.166667)
+#> 2     Village 3001-4000 POINT (2.833333 1.166667)
+#> 3     Village 1001-2000 POINT (2.833333 1.166667)
+#> 4        City    <=1000 POINT (2.833333 1.166667)
+#> 5     Village 2001-3000 POINT (2.833333 1.166667)
+#> 6     Village    <=1000 POINT (2.833333 1.166667)
+#> 7        City    <=1000 POINT (2.833333 1.166667)
+#> 8        Town 3001-4000 POINT (2.833333 1.166667)
+#> 9     Village     >4000 POINT (2.833333 1.166667)
+#> 10       City    <=1000 POINT (2.833333 1.166667)
 ```
 
 As you can see, the coordinates are all the same, x: 2 / y: 2. The
