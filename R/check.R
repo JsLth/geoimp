@@ -14,6 +14,7 @@ check_class <- function(x, cls, null = FALSE, name = deparse(substitute(x))) {
 check_vector <- function(x,
                          ptype = NULL,
                          size = NULL,
+                         na = FALSE,
                          null = FALSE,
                          name = deparse(substitute(x))) {
   if (is.null(x) && null) return()
@@ -21,6 +22,13 @@ check_vector <- function(x,
   if (!is.null(ptype) && !cond) {
     geoimp_abort(
       "`{name}` must be an atomic vector of type {mode(ptype)}, not {mode(x)}."
+    )
+  }
+
+  cond <- !any(is.na(x))
+  if (!na && !cond) {
+    geoimp_abort(
+      "`{name}` must not contain missing values."
     )
   }
 
@@ -48,13 +56,11 @@ check_named <- function(x, nms = NULL, null = FALSE, name = deparse(substitute(x
   cond1 <- !is.null(names(x))
   cond2 <- if (!is.null(nms)) all(nms %in% names(x)) else TRUE
   if (!cond2) {
-    var <- deparse(substitute(x))
     nms <- commas(nms, last = "")
     geoimp_abort("`{name}` must contain the following names: {nms}")
   }
 
   if (!cond1) {
-    var <- deparse(substitute(x))
     geoimp_abort("`{name}` must be named.")
   }
 }
@@ -64,8 +70,20 @@ check_flag <- function(x, null = FALSE, name = deparse(substitute(x))) {
   if (is.null(x) && null) return()
   cond <- isTRUE(x) || isFALSE(x)
   if (!cond) {
-    var <- deparse(substitute(x))
     geoimp_abort("`{name}` must be a flag (TRUE or FALSE)")
+  }
+}
+
+
+check_range <- function(x,
+                        lower,
+                        upper,
+                        null = FALSE,
+                        name = deparse(substitute(x))) {
+  if (is.null(x) && null) return()
+  cond <- x >= lower & x <= upper
+  if (!all(cond)) {
+    geoimp_abort("`{name}` must be within a range of [{lower}, {upper}].")
   }
 }
 

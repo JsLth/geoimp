@@ -142,6 +142,27 @@ find_neighbors <- function(x, table) {
 }
 
 
+case_switch <- function(..., .default = NULL) {
+  formulas <- list(...)
+  for (fm in formulas) {
+    cond <- as.logical(eval(fm[[2]]))
+    value <- fm[[3]]
+
+    if (is.na(cond)) {
+      cond_expr <- deparse(fm[[2]])
+      cli::cli_warn("Expression `{cond_expr}` does not evaluate to a logical.")
+      next
+    }
+
+    if (isTRUE(cond)) {
+      return(eval(value))
+    }
+  }
+
+  .default
+}
+
+
 normalize <- function(x) {
   x / max(x, na.rm = TRUE)
 }

@@ -1,0 +1,187 @@
+#' Fixed secondary sampling
+#' @description
+#' Secondary sampling function to perform fixed sampling. Defines fixed /
+#' deterministic thresholds and samples points \emph{only} within these
+#' thresholds.
+#'
+#' Should not be used directly, for use in \code{\link{wt_strata}}.
+#'
+#' @param group Secondary sampling group. This could, for example, be the
+#' place specification a respondent that should be matched with the weights
+#' raster.
+#' @param size Number of points to sample.
+#' @inheritParams wt_strata
+#'
+#' @returns The new sampled points for \code{group}.
+#'
+#' @export
+ssu_fixed <- function(group,
+                      size,
+                      weights,
+                      lookup,
+                      adj_threshold = FALSE,
+                      void_threshold = FALSE,
+                      reuse_weights = TRUE,
+                      ...) {
+  threshold <- lookup[[group]]
+
+  if (adj_threshold) {
+    threshold <- threshold_adjust(
+      weights,
+      threshold = threshold,
+      lookup = lookup,
+      void_threshold = void_threshold
+    )
+  } else if (!ssu_populated(weights, threshold)) {
+    abort_lookup_failure()
+  }
+
+  if (is_spatial_raster(weights)) {
+    within_threshold <- between(
+      weights,
+      threshold[1],
+      threshold[2],
+      close_lower = attr(threshold, "close_left"),
+      close_upper = attr(threshold, "close_right")
+    )
+    weights[!within_threshold] <- NA
+    check_weights_overflow(weights, size)
+    samp <- wt_sample_raster(
+      weights,
+      size = size,
+      do_weight = reuse_weights,
+      ...
+    )
+  } else {
+    weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
+    check_weights_overflow(weights, size)
+    samp <- wt_sample_vector(
+      weights,
+      size = size,
+      do_weight = reuse_weights,
+      ...
+    )
+  }
+
+  if (length(samp) < size) {
+    geoimp_abort(
+      "Sampling did not produce enough points.",
+      "This is an internal error. If it occurred, something is off."
+    )
+  }
+
+  if (length(samp) > size) {
+    samp <- samp[1]
+  }
+
+  samp
+}
+
+
+#' Adjusts the Threshold Based on Neighboring Values
+#'
+#' This function adjusts a given threshold based on the neighboring values from a
+#' lookup table. If the threshold is invalid within the given spatial data (`weights`),
+#' it attempts to find a valid threshold by successively modifying the neighboring threshold
+#' values, either increasing or decreasing the bounds. The adjustment continues until a valid
+#' threshold is found or until it is determined that no valid threshold exists.
+#'
+#' If no valid threshold is found and the `void_threshold` argument is set to `TRUE`, the
+#' threshold will be set to `(-Inf, Inf)`. If `void_threshold` is `FALSE`, the function will
+#' throw an error indicating that no valid threshold exists within the lookup table.
+#' @param weights SpatRaster or sfc
+#' @param threshold A range that exists within lookup
+#' @param lookup A lookup table
+#' @param void_threshold Whether to remove the threshold if no cells match
+#' any existing thresholds in lookup
+#' @noRd
+threshold_adjust <- function(weights, threshold, lookup, void_threshold) {
+  if (ssu_populated(weights, threshold)) {
+    return(threshold)
+  }
+
+  index <- which(lookup %in% list(threshold))
+  keys <- seq_along(lookup)
+  nb <- drop_na(find_neighbors(index, lookup))
+
+  repeat {
+    for (new_idx in nb) {
+      # check if new index is within range of lookup table indices
+      # if yes, set as new threshold
+      if (between(new_idx, 1, last(keys))) {
+        threshold <- lookup[[new_idx]]
+      } else if (void_threshold) {
+        threshold <- c(-Inf, Inf)
+      } else {
+        abort_lookup_failure_adj()
+      }
+
+      # if new threshold is valid, return it
+      if (ssu_populated(weights, threshold)) {
+        return(threshold)
+      }
+
+      # otherwise, increase it or decrease it, depending on its
+      # relation to the original threshold index
+      # if the new threshold index is out of bounds, remove the respective
+      # position in the neighbor set
+      if (new_idx > index) {
+        nb[nb == new_idx] <- new_idx + 1
+      } else {
+        nb[nb == new_idx] <- new_idx - 1
+      }
+
+      nb <- nb[nb %in% keys]
+    }
+  }
+}
+
+
+ssu_match <- function(weights, range) {
+  weights[between(weights, range[1], range[2])]
+}
+
+
+ssu_populated <- function(weights, range) {
+  as.logical(nrow(ssu_match(weights, range)))
+}
+
+
+check_weights_overflow <- function(weights, size, replace = FALSE) {
+  if (is_spatial_raster(weights)) {
+    n <- length(drop_na(terra::values(weights)))
+    unit <- "cells"
+  } else {
+    n <- NROW(weights)
+    unit <- "geometries"
+  }
+
+  if (size > n && !replace) {
+    geoimp_abort(
+      sprintf("There are less %s than points to sample.", unit),
+      "You could try one of the following:",
+      " " = "- Set `replace = TRUE` and `method = \"random\"` to enable within-cell sampling",
+      " " = "- Disaggregate the weights dataset to a lower resolution",
+      " " = "- Set wider thresholds in the lookup table"
+    )
+  }
+}
+
+
+abort_lookup_failure_adj <- function(.call = sys.call(1)) {
+  geoimp_abort(
+    "No values in `weights` match any thresholds defined in `lookup`.",
+    "Extend the lookup table to match all possible weights or set `void_threshold = TRUE`.",
+    "Be advised to avoid the latter.",
+    .call = .call
+  )
+}
+
+
+abort_lookup_failure <- function(.call = sys.call(1)) {
+  geoimp_abort(
+    "No values in `weights` match the selected threshold defined in `lookup`.",
+    "You can set `adj_threshold = TRUE` to dynamically adjust the threshold upwards or downwards.",
+    .call = .call
+  )
+}
