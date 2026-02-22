@@ -8,6 +8,7 @@ wt_strata_psu <- function(psu,
                           reuse_weights = TRUE,
                           ...) {
   weights <- crop_any(weights, psu)
+  method <- attr(lookup, "method")
 
   if (is.null(ssu)) {
     # single-stage sampling
@@ -17,8 +18,17 @@ wt_strata_psu <- function(psu,
     n <- table(ssu)
     n <- n[n > 0]
     sid <- unlist(split(gid, ssu)[names(n)])
+    ssu_fun <- switch(
+      method,
+      fixed = ssu_fixed,
+      ideal = ssu_ideal,
+      fuzzy = ssu_fuzzy,
+      soft = ssu_soft,
+      relative = ssu_relative
+    )
+
     res <- .mapply(
-      wt_strata_ssu,
+      ssu_fun,
       dots = list(
         group = names(n),
         size = n

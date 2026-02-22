@@ -4,7 +4,16 @@
 \alias{ssu_fuzzy}
 \title{Threshold uncertainty secondary sampling}
 \usage{
-ssu_fuzzy(group, size, weights, lookup, ...)
+ssu_fuzzy(
+  group,
+  size,
+  weights,
+  lookup,
+  ...,
+  adj_threshold = FALSE,
+  void_threshold = FALSE,
+  reuse_weights = TRUE
+)
 }
 \arguments{
 \item{group}{Secondary sampling group. This could, for example, be the
@@ -27,6 +36,49 @@ account for sampling. Only necessary if \code{ssu} is provided. Lookup
 tables can optionally be created using \code{\link{create_lookup}}.}
 
 \item{...}{Further arguments passed to \code{\link{wt_sample}}.}
+
+\item{adj_threshold}{Whether to allow second-stage sampling to automatically
+adjust the selected lookup value if no SSUs can be selected. If \code{TRUE}
+and no values in \code{weights} fit the threshold, the threshold is
+dynamically adjusted upwards and downwards until sampling is possible.
+
+Adjustment successively checks whether the neighboring lookup table indices
+produce a valid threshold until all indices are consumed. If no valid
+threshold can be found, either aborts or sets the threshold range to
+\code{c(-Inf, Inf)} if \code{void_threshold = TRUE}.
+
+For example, the selected threshold could be a high population density in a
+sparsely populated PSU. In this case, no cell or polygon could be selected.
+By default, this would result in an error. If lookup adjustment is allowed,
+the lookup index would be adjusted downwards until sampling is possible. The
+use of this parameter should only be considered if \code{lookup} is sorted
+in an ascending order and if the corresponding use case is appropriate for
+such ad-hoc adjustments.}
+
+\item{void_threshold}{Whether to allow second-stage sampling to sample
+locations anywhere and effectively void the threshold if threshold
+adjustment is not successful. If \code{FALSE}, signals an error in this
+case. Setting this to \code{TRUE} maximizes the error tolerance of the
+algorithm but eliminates weighting for affected locations. If \code{lookup}
+covers the entire range of values in \code{weights}, this argument should
+do nothing. Ignored if \code{adj_threshold} is \code{FALSE}.}
+
+\item{reuse_weights}{If \code{TRUE} and \code{ssu} is provided, uses the
+weights dataset defined in the \code{weights} argument both for generating
+SSUs and as a weights raster for \code{\link{wt_weight}}. This
+would result in a double weighting where locations can only be sampled in
+certain regions of \code{weights} and \strong{within} these regions have a
+certain probability to be sampled in a specific part of the region. If
+\code{FALSE}, performs random sampling after SSU assignment. Defaults to
+\code{TRUE} to reduce randomness. Ignored if \code{ssu} is not provided.
+
+Set to \code{FALSE} if performance is at a premium or if this behavior is
+not desired. For example, in high-value regions of a population raster, the
+probability of people living in regions with lower population densities is
+still very high and might not be properly represented by weighted sampling.
+Generally, if the assignment of sampling zones using \code{lookup} is
+already detailed and leaves little space within each zone, reusing weights
+can be superfluous.}
 }
 \value{
 The new sampled points for \code{group}.

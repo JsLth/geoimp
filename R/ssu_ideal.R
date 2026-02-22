@@ -16,10 +16,10 @@
 #' @returns The new sampled points for \code{group}.
 #'
 #' @export
-ssu_tum <- function(group,
-                    size,
-                    weights,
-                    lookup,
-                    ...) {
-
+ssu_ideal <- function(group,
+                      size,
+                      weights,
+                      lookup,
+                      ...) {
+  browser()
 }

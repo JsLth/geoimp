@@ -59,12 +59,15 @@
 #'   upper = c(300, 800, 1500, 2500)
 #' )
 #' as_mapping(mapping_df)
-create_mapping <- function(weights,
-                        ssu,
-                        style = "quantile",
-                        closure = "left",
-                        ...,
-                        drop_zero = TRUE) {
+proto_mapping <- function(weights,
+                          ssu,
+                          method = "fixed",
+                          style = "quantile",
+                          closure = "left",
+                          ...,
+                          rel_sd = 0.1,
+                          drop_zero = TRUE) {
+  rlang::arg_match(method, c("fixed", "ideal", "fuzzy", "soft"))
   style <- match.arg(style, c(
     "fixed", "sd", "equal", "quantile", "kmeans",
     "hclust", "bclust", "fisher", "jenks"
@@ -78,22 +81,39 @@ create_mapping <- function(weights,
     weights[weights == 0] <- NA
   }
 
+  groups <- levels(ssu)
   n <- length(unique(ssu))
   weights_mat <- drop_na(as.matrix(weights))
-  bins <- classInt::classIntervals(weights_mat, n, style = style, ...)
-  mapping <- lapply(seq_len(n), make_thresholds, bins$brks, closure = closure)
+  bins <- classInt::classIntervals(weights_mat, n, style = style, ...)$brks
+  bins <- switch(
+    method,
+    fixed = benchmarks_to_thresholds(bins),
+    ideal = as.list(midpoints(bins)),
+    fuzzy = lapply(midpoints(bins), function(x) c(mean = x, sd = x * rel_sd)),
+    soft = lapply(midpoints(bins), function(x) c(mean = x, sd = x * rel_sd))
+  )
+  names(bins) <- groups
+  mapping <- ssu_mapping(bins, method = method, ...)
 
-  names(mapping) <- levels(ssu)
-  class(mapping) <- "mapping"
+  names(mapping) <- groups
+  class(mapping) <- "ssu_mapping"
   mapping
+}
+
+
+make_thresholds <- function(i, bins, closure = "left") {
+  thresh <- c(bins[i], bins[i + 1])
+  thresh[is.na(thresh)] <- Inf
+  thresh <- unname(thresh)
+  browser()
+  as_threshold(thresh, i = i, length(bins), closure = closure)
 }
 
 
 ssu_mapping <- function(...,
                         method = "fixed",
                         closure = "left",
-                        decay = 5,
-                        dist_fun = "lognormal") {
+                        decay = 5) {
   if (!is.null(...names())) {
     x <- list(...)
   } else {
@@ -108,8 +128,7 @@ ssu_mapping <- function(...,
     n_bins = length(x) + 1,
     groups = names(x),
     closure = closure,
-    decay = decay,
-    dist_fun = dist_fun
+    decay = decay
   )
 }
 
@@ -125,7 +144,7 @@ ssu_mapping <- function(...,
   )
 
   names(mapping) <- names(x)
-  class(mapping) <- "mapping"
+  class(mapping) <- "ssu_mapping"
   attr(mapping, "method") <- method
   attr(mapping, "args") <- args
   mapping
@@ -180,17 +199,10 @@ as_threshold_ideal <- function(x, i, n_bins, groups, ...) {
 }
 
 
-as_threshold_dist <- function(x, i, groups, dist_fun, ...) {
-  params <- switch(
-    dist_fun,
-    normal = c("mean", "sd"),
-    lognormal = c("mean", "sd"),
-    uniform = c("a", "b")
-  )
-
+as_threshold_dist <- function(x, i, groups, ...) {
   x <- unlist(x[seq(1, min(length(x), 2))])
   check_vector(x, ptype = numeric(), size = 2)
-  names(x) <- params
+  names(x) <- c("mean", "sd")
   x
 }
 
@@ -206,7 +218,7 @@ as_threshold_quantile <- function(x, i, groups, ...) {
 
 
 #' @export
-format.mapping <- function(x, ...) {
+format.ssu_mapping <- function(x, ...) {
   method <- attr(x, "method")
   method_fmt <- switch(
     method,
@@ -245,7 +257,7 @@ format.mapping <- function(x, ...) {
 
 
 #' @export
-print.mapping <- function(x, ...) {
+print.ssu_mapping <- function(x, ...) {
   cat(format(x, ...), "\n")
   invisible(x)
 }
@@ -305,13 +317,9 @@ format_mapping_fuzzy <- function(name, mapping, max_nc, dist_fun, ...) {
   field <- mapping[[name]]
   cur_nc <- nchar(name) - 1
   ws <- strrep(" ", max_nc - cur_nc)
-  dist_name <- switch(dist_fun, normal = "N", lognormal = "ln N", uniform = "U")
   call <- cli::style_bold(sprintf(
-    "%s(%s = %s, %s = %s)",
-    dist_name,
-    switch(dist_fun, uniform = "a", "\u03bc"),
+    "N(mean = %s, sd = %s)",
     cli::col_red(field[[1]]),
-    switch(dist_fun, uniform = "b", "\u03c3"),
     cli::col_red(field[[2]])
   ))
   sprintf(
@@ -361,4 +369,14 @@ format_mapping_relative <- function(name, mapping, max_nc, ...) {
     ws,
     call
   )
+}
+
+
+benchmarks_to_thresholds <- function(bench) {
+  lapply(1:(length(bench) - 1), function(i) bench[i:(i + 1)])
+}
+
+
+midpoints <- function(x) {
+  (x[-length(x)] + x[-1]) / 2
 }

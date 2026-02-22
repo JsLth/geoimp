@@ -165,6 +165,8 @@ wt_strata.sfc <- function(x,
       "Lookup tables are used to map values in `ssu` to the weights.",
       "Maybe try `create_lookup()` for a first impression?"
     )
+  } else {
+    check_class(lookup, "ssu_mapping")
   }
 
   if (!is.null(ssu) && !all(ssu %in% names(lookup))) {
