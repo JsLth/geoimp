@@ -1,22 +1,22 @@
 wt_strata_ssu <- function(group,
                           size,
                           weights,
-                          lookup,
+                          schema,
                           adj_threshold = FALSE,
                           void_threshold = FALSE,
                           reuse_weights = TRUE,
                           ...) {
-  threshold <- lookup[[group]]
+  threshold <- schema[[group]]
 
   if (adj_threshold) {
     threshold <- threshold_adjust(
       weights,
       threshold = threshold,
-      lookup = lookup,
+      schema = schema,
       void_threshold = void_threshold
     )
   } else if (!ssu_populated(weights, threshold)) {
-    abort_lookup_failure()
+    abort_schema_failure()
   }
 
   if (is_spatial_raster(weights)) {

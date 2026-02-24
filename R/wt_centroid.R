@@ -128,7 +128,7 @@ wt_centroid.sfc <- function(x,
     }
 
     rid <- seq_along(x)
-    x_dedup <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
+    x_dedup <- do.call(sf::st_sfc, c(list(unique(x)), list(crs = sf::st_crs(x))))
     gid <- unlist(sf::st_equals(x, x_dedup))
     x_dedup <- split(x, rid)
 

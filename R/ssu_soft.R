@@ -25,7 +25,7 @@
 ssu_lcm <- function(group,
                     size,
                     weights,
-                    lookup,
+                    schema,
                     ...) {
 
 }

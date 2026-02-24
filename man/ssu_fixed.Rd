@@ -8,7 +8,7 @@ ssu_fixed(
   group,
   size,
   weights,
-  lookup,
+  schema,
   adj_threshold = FALSE,
   void_threshold = FALSE,
   reuse_weights = TRUE,
@@ -29,37 +29,10 @@ live. If raster data is provided, it is masked and vectorized internally.
 In any case, the polygons are intersected with the outer boundaries of
 \code{x} such that no points can be sampled outside of its boundaries.}
 
-\item{lookup}{Named list where each name corresponds to a value in
-\code{aux} and each value is a vector of length 2 containing a range of
-values that the values in \code{weights} must lie between to be taken into
-account for sampling. Only necessary if \code{ssu} is provided. Lookup
-tables can optionally be created using \code{\link{create_lookup}}.}
-
-\item{adj_threshold}{Whether to allow second-stage sampling to automatically
-adjust the selected lookup value if no SSUs can be selected. If \code{TRUE}
-and no values in \code{weights} fit the threshold, the threshold is
-dynamically adjusted upwards and downwards until sampling is possible.
-
-Adjustment successively checks whether the neighboring lookup table indices
-produce a valid threshold until all indices are consumed. If no valid
-threshold can be found, either aborts or sets the threshold range to
-\code{c(-Inf, Inf)} if \code{void_threshold = TRUE}.
-
-For example, the selected threshold could be a high population density in a
-sparsely populated PSU. In this case, no cell or polygon could be selected.
-By default, this would result in an error. If lookup adjustment is allowed,
-the lookup index would be adjusted downwards until sampling is possible. The
-use of this parameter should only be considered if \code{lookup} is sorted
-in an ascending order and if the corresponding use case is appropriate for
-such ad-hoc adjustments.}
-
-\item{void_threshold}{Whether to allow second-stage sampling to sample
-locations anywhere and effectively void the threshold if threshold
-adjustment is not successful. If \code{FALSE}, signals an error in this
-case. Setting this to \code{TRUE} maximizes the error tolerance of the
-algorithm but eliminates weighting for affected locations. If \code{lookup}
-covers the entire range of values in \code{weights}, this argument should
-do nothing. Ignored if \code{adj_threshold} is \code{FALSE}.}
+\item{schema}{An SSU schema object created by \code{\link{ssu_schema}}.
+Only necessary if \code{ssu} is provided. A schema "translates" SSUs defined
+in \code{ssu} to raster cells in \code{weights}. For example, if a SSU
+"town" is defined, what population values does this unit refer to?}
 
 \item{reuse_weights}{If \code{TRUE} and \code{ssu} is provided, uses the
 weights dataset defined in the \code{weights} argument both for generating
@@ -74,7 +47,7 @@ Set to \code{FALSE} if performance is at a premium or if this behavior is
 not desired. For example, in high-value regions of a population raster, the
 probability of people living in regions with lower population densities is
 still very high and might not be properly represented by weighted sampling.
-Generally, if the assignment of sampling zones using \code{lookup} is
+Generally, if the assignment of sampling zones using \code{schema} is
 already detailed and leaves little space within each zone, reusing weights
 can be superfluous.}
 

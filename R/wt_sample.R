@@ -292,7 +292,7 @@ wt_sample_raster <- function(x,
     hw <- terra::res(x) / 2
     pts$x <- runif(nrow(pts), pts$x - hw[1], pts$x + hw[1])
     pts$y <- runif(nrow(pts), pts$y - hw[2], pts$y + hw[2])
-    df_to_sfc(pts, crs = terra::crs(x))
+    df_to_sfc(pts, crs = terra::crs(x, proj = TRUE))
   } else if (is_rlang_fn(method)) {
     method <- rlang::as_function(method)
     args <- list(pts)
@@ -301,7 +301,7 @@ wt_sample_raster <- function(x,
     }
     sf::st_as_sfc(do.call(method, args))
   } else if (identical(method, "centroid")) {
-    df_to_sfc(pts, crs = terra::crs(x))
+    df_to_sfc(pts, crs = terra::crs(x, proj = TRUE))
   } else {
     abort_wt_sample_method()
   }

@@ -19,7 +19,7 @@
 ssu_relative <- function(group,
                          size,
                          weights,
-                         lookup,
+                         schema,
                          ...) {
-
+  browser()
 }

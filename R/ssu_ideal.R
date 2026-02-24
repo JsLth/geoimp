@@ -19,7 +19,7 @@
 ssu_ideal <- function(group,
                       size,
                       weights,
-                      lookup,
+                      schema,
                       ...) {
   browser()
 }

@@ -19,19 +19,19 @@
 ssu_fuzzy <- function(group,
                       size,
                       weights,
-                      lookup,
+                      schema,
                       ...,
                       adj_threshold = FALSE,
                       void_threshold = FALSE,
                       reuse_weights = TRUE) {
   benchmarks <- vapply(
-    lookup,
+    schema,
     function(x) rnorm(1, x["mean"], x["sd"]),
     numeric(1),
     USE.NAMES = FALSE
   )
 
   thresholds <- benchmarks_to_thresholds(benchmarks)
-  lookup <- ssu_mapping(thresholds, method = "fixed")
-  ssu_fixed(group, size, weights, thresholds, ...)
+  schema <- ssu_schema(thresholds, type = "fixed")
+  ssu_fixed(group, size, weights, schema, ...)
 }

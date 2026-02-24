@@ -87,7 +87,7 @@ ggplot() +
   theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-4-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-4-1.png" alt="" width="100%" />
 
 Each coordinate is the centroid (the center point) of their assigned
 administrative area. This means you cannot make out any spatial
@@ -107,7 +107,7 @@ ggplot() +
   theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-5-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-5-1.png" alt="" width="100%" />
 
 Neither of the centroids represent where the people in the survey live
 nor where people generally live. A traditional way to handle this is to
@@ -123,7 +123,7 @@ ggplot() +
   theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-6-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-6-1.png" alt="" width="100%" />
 
 This solves one problem: centroids having no relation to their
 underlying context. But the points are still stacked on top of each
@@ -142,7 +142,7 @@ ggplot() +
   theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-7-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-7-1.png" alt="" width="100%" />
 
 Now each respondent is spread out and the randomness is sort of
 controlled by specifying population weights. This allows us to do
@@ -155,24 +155,35 @@ The `wt_strata()` function allows you to link external weights data with
 information from survey respondents. The goal is to sample people who
 say they live in low-density areas only in low-density areas. Or people
 who say they live in low-income areas only in low-income areas. Or other
-combinations. To do this, you need a “lookup table” that links
+combinations. To do this, you need a “sampling schema” that links
 contextual information to surveyed information. In other words, which
 population density corresponds to which value in the survey item?
 
 ``` r
-lookup <- create_lookup(dummy$pop, dummy$survey$place_type)
-lookup
-#> Village = [50, 280)
-#> Town    = [280, 500)
-#> Suburb  = [500, 1700)
-#> City    = [1700, 2500]
+schema <- ssu_schema(
+  Village = c(0, 200),
+  Town = c(200, 600),
+  Suburb = c(600, 1500),
+  City = c(1500, Inf)
+)
+schema
+#> SSU schema using fixed thresholds
+#> Points are only sampled within these thresholds.
+#> 
+#> Village = [0, 200)
+#> Town    = [200, 600)
+#> Suburb  = [600, 1500)
+#> City    = [1500, Inf]
 ```
 
-The default in `create_lookup()` is to use quantile breaks but it
-probably makes sense to consult existing typologies or base this off
-empirical results. When using this in `wt_strata()`, points are sampled
-in grid cells of the population raster ranging between 50 and 280 people
-if the survey respondent said they live in a village.
+If you don’t know how exactly to construct a schema, you can use
+`proto_schema()` to prototype schemas based on your data. For final
+models, it probably makes sense to consult existing typologies or base
+your schemas off empirical results, though.
+
+When using the schema in `wt_strata()`, points are sampled in grid cells
+of the population raster ranging between 0 and 200 people if the survey
+respondent said they live in a village.
 
 ``` r
 pop_geoimp <- wt_strata(
@@ -180,7 +191,7 @@ pop_geoimp <- wt_strata(
   dummy$pop,
   psu = dummy$areas,
   ssu = dummy$survey$place_type,
-  lookup = lookup,
+  schema = schema,
   method = "random",
   replace = TRUE
 )
@@ -193,26 +204,30 @@ ggplot() +
   theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-9-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-9-1.png" alt="" width="100%" />
 
 As you can see, the sampled points are not clustered around the
 population center anymore. Pink points (city dwellers) are clustered
 around the population center and orange points (rural dwellers) are
 clustered in the top-right corner where population density is low.
 
-Of course, neither the raster nor the lookup table have to reference
+Of course, neither the raster nor the schema have to reference
 population data. The same could be done with any survey attribute that
 can be reasonably matched to any context data. For example, given a
 raster on income levels per cell:
 
 ``` r
-as_lookup(list(
+ssu_schema(
   "<=1000" = c(0, 1000),
   "1001-2000" = c(1000, 2000),
   "2001-3000" = c(2000, 3000),
   "3001-4000" = c(3000, 4000),
-  ">4000" = c(4000, Inf)
-), closure = "right")
+  ">4000" = c(4000, Inf),
+  closure = "right"
+)
+#> SSU schema using fixed thresholds
+#> Points are only sampled within these thresholds.
+#> 
 #> <=1000    = [0, 1000]
 #> 1001-2000 = (1000, 2000]
 #> 2001-3000 = (2000, 3000]

@@ -26,52 +26,27 @@
 #' sampled.
 #' @param ssu Optional character vector or factor with the same length
 #' as \code{x} representing the secondary sampling unit (SSU). If provided,
-#' a lookup table (using the \code{lookup} argument) must be provided as well
+#' a schema (using the \code{schema} argument) must be provided as well
 #' specifying the combinations of values in \code{ssu} and cell values in
 #' \code{weights}. Within each PSU, a location can only be sampled in those
 #' grid cells of \code{weights} whose cell values fall within the range of its
-#' corresponding category in \code{ssu} as defined in \code{lookup}. For
+#' corresponding category in \code{ssu} as defined in \code{schema}. For
 #' example, \code{ssu} could be a vector of place types (village, town, city)
-#' and \code{lookup} could be a list combining each place type to a
+#' and \code{schema} could be a list combining each place type to a
 #' corresponding number of people. In this case, a record in \code{x}
 #' identified as being located in a village can only be sampled in raster cells
 #' with a low population density. If not provided, performs single-stage
 #' stratified sampling.
-#' @param lookup Named list where each name corresponds to a value in
-#' \code{aux} and each value is a vector of length 2 containing a range of
-#' values that the values in \code{weights} must lie between to be taken into
-#' account for sampling. Only necessary if \code{ssu} is provided. Lookup
-#' tables can optionally be created using \code{\link{create_lookup}}.
+#' @param schema An SSU schema object created by \code{\link{ssu_schema}}.
+#' Only necessary if \code{ssu} is provided. A schema "translates" SSUs defined
+#' in \code{ssu} to raster cells in \code{weights}. For example, if a SSU
+#' "town" is defined, what population values does this unit refer to?
 #' @param ids Optional vector used to identify sampling units in \code{x}.
 #' Passed down to the \code{f} argument in \code{\link{split}}. If a single ID
 #' identifies multiple geometries, they are merged using
 #' \code{\link[sf]{st_combine}}. Useful if the boundaries of an administrative
 #' unit are dispersed over multiple geometries. If not provided (the default),
 #' each row identifies one sampling unit.
-#' @param adj_threshold Whether to allow second-stage sampling to automatically
-#' adjust the selected lookup value if no SSUs can be selected. If \code{TRUE}
-#' and no values in \code{weights} fit the threshold, the threshold is
-#' dynamically adjusted upwards and downwards until sampling is possible.
-#'
-#' Adjustment successively checks whether the neighboring lookup table indices
-#' produce a valid threshold until all indices are consumed. If no valid
-#' threshold can be found, either aborts or sets the threshold range to
-#' \code{c(-Inf, Inf)} if \code{void_threshold = TRUE}.
-#'
-#' For example, the selected threshold could be a high population density in a
-#' sparsely populated PSU. In this case, no cell or polygon could be selected.
-#' By default, this would result in an error. If lookup adjustment is allowed,
-#' the lookup index would be adjusted downwards until sampling is possible. The
-#' use of this parameter should only be considered if \code{lookup} is sorted
-#' in an ascending order and if the corresponding use case is appropriate for
-#' such ad-hoc adjustments.
-#' @param void_threshold Whether to allow second-stage sampling to sample
-#' locations anywhere and effectively void the threshold if threshold
-#' adjustment is not successful. If \code{FALSE}, signals an error in this
-#' case. Setting this to \code{TRUE} maximizes the error tolerance of the
-#' algorithm but eliminates weighting for affected locations. If \code{lookup}
-#' covers the entire range of values in \code{weights}, this argument should
-#' do nothing. Ignored if \code{adj_threshold} is \code{FALSE}.
 #' @param reuse_weights If \code{TRUE} and \code{ssu} is provided, uses the
 #' weights dataset defined in the \code{weights} argument both for generating
 #' SSUs and as a weights raster for \code{\link{wt_weight}}. This
@@ -85,7 +60,7 @@
 #' not desired. For example, in high-value regions of a population raster, the
 #' probability of people living in regions with lower population densities is
 #' still very high and might not be properly represented by weighted sampling.
-#' Generally, if the assignment of sampling zones using \code{lookup} is
+#' Generally, if the assignment of sampling zones using \code{schema} is
 #' already detailed and leaves little space within each zone, reusing weights
 #' can be superfluous.
 #' @param smooth If \code{TRUE} and if \code{weights} is an object of class
@@ -137,20 +112,16 @@ wt_strata.sfc <- function(x,
                           ...,
                           psu = NULL,
                           ssu = NULL,
-                          lookup = NULL,
+                          schema = NULL,
                           ids = NULL,
-                          adj_threshold = FALSE,
-                          void_threshold = FALSE,
                           reuse_weights = TRUE,
                           smooth = FALSE,
                           smooth_opts = list(fun = "mean"),
                           progress = TRUE) {
   check_class(weights, c(vector_obj(), raster_obj()))
   check_length(ssu, length(x), null = TRUE)
-  check_named(lookup, null = TRUE)
+  check_named(schema, null = TRUE)
   check_flag(smooth)
-  check_flag(adj_threshold)
-  check_flag(void_threshold)
 
   if (!is.null(psu)) {
     check_class(psu, vector_obj())
@@ -159,21 +130,21 @@ wt_strata.sfc <- function(x,
     check_crs(x, psu)
   }
 
-  if (!is.null(ssu) && is.null(lookup)) {
+  if (!is.null(ssu) && is.null(schema)) {
     geoimp_abort(
-      "If two-stage sampling is enabled (`ssu != NULL`), a lookup table must be provided.",
-      "Lookup tables are used to map values in `ssu` to the weights.",
-      "Maybe try `create_lookup()` for a first impression?"
+      "If two-stage sampling is enabled (`ssu != NULL`), an SSU schema must be provided.",
+      "Schemas are used to map values in `ssu` to the weights raster.",
+      "Create one by running `ssu_schema()`!"
     )
-  } else {
-    check_class(lookup, "ssu_mapping")
+  } else if (!is.null(ssu)) {
+    check_class(schema, "ssu_schema")
   }
 
-  if (!is.null(ssu) && !all(ssu %in% names(lookup))) {
+  if (!is.null(ssu) && !all(ssu %in% names(schema))) {
     geoimp_abort(
-      "Not all values of `ssu` are present in the lookup table.",
+      "Not all values of `ssu` are present in the schema.",
       "`wt_strata` does not know how to handle the undefined values in `ssu`.",
-      "Make sure to include all values in `ssu` in the names of your lookup table."
+      "Make sure to include all values in `ssu` in your SSU schema."
     )
   }
 
@@ -241,9 +212,7 @@ wt_strata.sfc <- function(x,
     fun = wt_strata_psu,
     more_args = list(
       weights = weights,
-      lookup = lookup,
-      adj_threshold = adj_threshold,
-      void_threshold = void_threshold,
+      schema = schema,
       reuse_weights = reuse_weights
     ),
     ...

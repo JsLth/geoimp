@@ -2,13 +2,13 @@ wt_strata_psu <- function(psu,
                           ssu = NULL,
                           gid,
                           weights,
-                          lookup = NULL,
+                          schema = NULL,
                           adj_threshold = FALSE,
                           void_threshold = FALSE,
                           reuse_weights = TRUE,
                           ...) {
   weights <- crop_any(weights, psu)
-  method <- attr(lookup, "method")
+  schema_type <- attr(schema, "type")
 
   if (is.null(ssu)) {
     # single-stage sampling
@@ -19,7 +19,7 @@ wt_strata_psu <- function(psu,
     n <- n[n > 0]
     sid <- unlist(split(gid, ssu)[names(n)])
     ssu_fun <- switch(
-      method,
+      schema_type,
       fixed = ssu_fixed,
       ideal = ssu_ideal,
       fuzzy = ssu_fuzzy,
@@ -35,7 +35,7 @@ wt_strata_psu <- function(psu,
       ),
       MoreArgs = list(
         weights = weights,
-        lookup = lookup,
+        schema = schema,
         adj_threshold = adj_threshold,
         void_threshold = void_threshold,
         reuse_weights = reuse_weights,

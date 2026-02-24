@@ -4,7 +4,7 @@
 \alias{ssu_lcm}
 \title{Probabilistic secondary sampling}
 \usage{
-ssu_lcm(group, size, weights, lookup, ...)
+ssu_lcm(group, size, weights, schema, ...)
 }
 \arguments{
 \item{group}{Secondary sampling group. This could, for example, be the
@@ -20,11 +20,10 @@ live. If raster data is provided, it is masked and vectorized internally.
 In any case, the polygons are intersected with the outer boundaries of
 \code{x} such that no points can be sampled outside of its boundaries.}
 
-\item{lookup}{Named list where each name corresponds to a value in
-\code{aux} and each value is a vector of length 2 containing a range of
-values that the values in \code{weights} must lie between to be taken into
-account for sampling. Only necessary if \code{ssu} is provided. Lookup
-tables can optionally be created using \code{\link{create_lookup}}.}
+\item{schema}{An SSU schema object created by \code{\link{ssu_schema}}.
+Only necessary if \code{ssu} is provided. A schema "translates" SSUs defined
+in \code{ssu} to raster cells in \code{weights}. For example, if a SSU
+"town" is defined, what population values does this unit refer to?}
 
 \item{...}{Further arguments passed to \code{\link{wt_sample}}.}
 }
