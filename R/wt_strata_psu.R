@@ -3,8 +3,6 @@ wt_strata_psu <- function(psu,
                           gid,
                           weights,
                           schema = NULL,
-                          adj_threshold = FALSE,
-                          void_threshold = FALSE,
                           reuse_weights = TRUE,
                           ...) {
   weights <- crop_any(weights, psu)
@@ -15,9 +13,9 @@ wt_strata_psu <- function(psu,
     wt_sample(weights, size = 1, ...)
   } else {
     # two-stage sampling
-    n <- table(ssu)
-    n <- n[n > 0]
-    sid <- unlist(split(gid, ssu)[names(n)])
+    groups <- unique(ssu)
+    sid <- unlist(split(gid, ssu)[groups])
+
     ssu_fun <- switch(
       schema_type,
       fixed = ssu_fixed,
@@ -27,22 +25,7 @@ wt_strata_psu <- function(psu,
       relative = ssu_relative
     )
 
-    res <- .mapply(
-      ssu_fun,
-      dots = list(
-        group = names(n),
-        size = n
-      ),
-      MoreArgs = list(
-        weights = weights,
-        schema = schema,
-        adj_threshold = adj_threshold,
-        void_threshold = void_threshold,
-        reuse_weights = reuse_weights,
-        ...
-      )
-    )
-
+    res <- ssu_fun(weights, ssu, schema, reuse_weights = reuse_weights, ...)
     do.call(c, res)[match(gid, sid)]
   }
 }

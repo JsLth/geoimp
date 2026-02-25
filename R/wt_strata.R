@@ -49,7 +49,7 @@
 #' each row identifies one sampling unit.
 #' @param reuse_weights If \code{TRUE} and \code{ssu} is provided, uses the
 #' weights dataset defined in the \code{weights} argument both for generating
-#' SSUs and as a weights raster for \code{\link{wt_weight}}. This
+#' SSUs and as a weights raster for \code{\link{wt_sample}}. This
 #' would result in a double weighting where locations can only be sampled in
 #' certain regions of \code{weights} and \strong{within} these regions have a
 #' certain probability to be sampled in a specific part of the region. If
@@ -63,6 +63,9 @@
 #' Generally, if the assignment of sampling zones using \code{schema} is
 #' already detailed and leaves little space within each zone, reusing weights
 #' can be superfluous.
+#'
+#' Only relevant if the schema is threshold-based, i.e., the argument is
+#' silently ignored if the schema is of type soft or ideal.
 #' @param smooth If \code{TRUE} and if \code{weights} is an object of class
 #' \code{SpatRaster}, computes focal statistics of the raster before entering
 #' grid weighting. Arguments to \code{\link[terra]{focal}} can be provided

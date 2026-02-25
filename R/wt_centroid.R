@@ -35,7 +35,7 @@
 #' @param of_largest_polygon If \code{TRUE} and \code{x} contains
 #' \code{MULTIPOLYGON}s, computes centroids only of the largest polygons.
 #' Mirrors the behavior of the same argument in \code{\link[sf]{st_centroid}}.
-#' @param parallel Whether to use parallelize centroid computation. If
+#' @param parallel Whether to use parallelized centroid computation. If
 #' \code{TRUE}, uses the \code{\link[future.apply]{future.apply}} package
 #' to compute centroids asynchronously for each geometry. Can be useful for
 #' datasets with many (i.e. 500 or more) polygons. Defaults to \code{FALSE}.

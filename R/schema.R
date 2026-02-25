@@ -41,8 +41,15 @@
 #' covers the entire range of values in \code{weights}, this argument should
 #' do nothing. Ignored if \code{adj_threshold} is \code{FALSE}. Consider this
 #' argument a nuclear option, if threshold adjustment is not sufficient.
-#' @param decay A \link[=kernel_gauss]{kernel function} that describes the
-#' decay around an ideal value.
+#' @param kernel If \code{type} is \code{"ideal"}, a
+#' \link[=kernel_gauss]{kernel function} that describes the decay around an
+#' ideal value. The function needs to accept exactly one argument (a distance
+#' vector). Distances are scaled according to the \code{dist_scale} argument.
+#' @param dist_scale If \code{type} is \code{"ideal"}, a character string
+#' describing the kind of scaling to apply to distances before entering the
+#' kernel function. Must be one of \code{"absolute"} (unscaled), \code{"log"}
+#' (log difference), or \code{"relative"} (proportional difference). Defaults
+#' to \code{"log"}.
 #'
 #' @returns An SSU schema, i.e. a named list containing
 #' thresholds or benchmarks for each name.
@@ -90,11 +97,12 @@
 #' }
 #'
 ssu_schema <- function(...,
-                        type = "fixed",
-                        closure = "left",
-                        adj_threshold = FALSE,
-                        void_threshold = FALSE,
-                        kernel = kernel_bisquare()) {
+                       type = "fixed",
+                       closure = "left",
+                       adj_threshold = FALSE,
+                       void_threshold = FALSE,
+                       kernel = kernel_bisquare(),
+                       dist_scale = "log") {
   if (!is.null(...names())) {
     x <- list(...)
   } else {
@@ -111,7 +119,8 @@ ssu_schema <- function(...,
     closure = closure,
     adj_threshold = adj_threshold,
     void_threshold = void_threshold,
-    kernel = kernel
+    kernel = kernel,
+    dist_scale = dist_scale
   )
 }
 

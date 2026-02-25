@@ -1,28 +1,50 @@
-#' Fixed secondary sampling
+#' Secondary sampling
 #' @description
-#' Secondary sampling function to perform fixed sampling. Defines fixed /
-#' deterministic thresholds and samples points \emph{only} within these
-#' thresholds.
+#' Internal functions for secondary sampling. Should not be directly; designed
+#' for use in \code{\link{wt_strata}}.
 #'
-#' Should not be used directly, for use in \code{\link{wt_strata}}.
-#'
-#' @param group Secondary sampling group. This could, for example, be the
-#' place specification a respondent that should be matched with the weights
-#' raster.
-#' @param size Number of points to sample.
+#' @param weights A weights raster according to \code{\link{wt_strata}} cropped
+#' to the geometry of a primary sampling unit.
+#' @param ssu Character vector or factor representing the secondary sampling
+#' unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
+#' unit.
+#' @param schema An SSU schema created by \code{\link{ssu_schema}}. See
+#' \code{\link{wt_strata}}.
 #' @inheritParams wt_strata
 #'
 #' @returns The new sampled points for \code{group}.
 #'
 #' @export
-ssu_fixed <- function(group,
-                      size,
-                      weights,
-                      schema,
-                      adj_threshold = FALSE,
-                      void_threshold = FALSE,
-                      reuse_weights = TRUE,
-                      ...) {
+#'
+#' @examples
+#' # the use of secondary sampling functions is declared by defining schemas
+#' ssu_schema(class1 = c(0, 10), class2 = c(10, 20), type = "fixed")
+ssu_fixed <- function(weights, ssu, schema, reuse_weights = TRUE, ...) {
+  n <- table(ssu)
+  n <- n[n > 0]
+
+  .map(
+    ssu_fixed_single,
+    dots = list(
+      group = names(n),
+      size = n
+    ),
+    MoreArgs = list(
+      weights = weights,
+      schema = schema,
+      reuse_weights = reuse_weights,
+      ...
+    )
+  )
+}
+
+
+ssu_fixed_single <- function(group,
+                             size,
+                             weights,
+                             schema,
+                             reuse_weights = TRUE,
+                             ...) {
   threshold <- schema[[group]]
   extra_args <- attr(schema, "args")
   adj_threshold <- extra_args$adj_threshold
@@ -66,22 +88,11 @@ ssu_fixed <- function(group,
     )
   }
 
-  if (length(samp) < size) {
-    geoimp_abort(
-      "Sampling did not produce enough points.",
-      "This is an internal error. If it occurred, something is off."
-    )
-  }
-
-  if (length(samp) > size) {
-    samp <- samp[1]
-  }
-
-  samp
+  crop_sample(samp, size)
 }
 
 
-#' Adjusts the Threshold Based on Neighboring Values
+#' Adjusts the threshold based on Neighboring Values
 #'
 #' This function adjusts a given threshold based on the neighboring values from a
 #' schema. If the threshold is invalid within the given spatial data (`weights`),
@@ -168,6 +179,22 @@ check_weights_overflow <- function(weights, size, replace = FALSE, ...) {
       " " = "- Set wider thresholds in the schema"
     )
   }
+}
+
+
+crop_sample <- function(samp, size) {
+  if (length(samp) < size) {
+    geoimp_abort( # nocov start
+      "Sampling did not produce enough points.",
+      "This is an internal error. If it occurred, something is off."
+    ) # nocov end
+  }
+
+  if (length(samp) > size) {
+    samp <- samp[1]
+  }
+
+  samp
 }
 
 
