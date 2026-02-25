@@ -50,6 +50,12 @@
 #' kernel function. Must be one of \code{"absolute"} (unscaled), \code{"log"}
 #' (log difference), or \code{"relative"} (proportional difference). Defaults
 #' to \code{"log"}.
+#' @param normalize_decay If \code{type} is \code{"ideal"} and \code{dist_scale}
+#' is \code{"absolute"}, the decay parameter must correspond to the scale of
+#' the data. If \code{normalize_decay} is \code{TRUE}, normalizes the decay
+#' parameter based on the mean of the differences of the schema benchmarks.
+#' Ignored if \code{dist_scale} is \code{"log"} or \code{"relative"}. Defaults
+#' to \code{TRUE}.
 #'
 #' @returns An SSU schema, i.e. a named list containing
 #' thresholds or benchmarks for each name.
@@ -102,7 +108,8 @@ ssu_schema <- function(...,
                        adj_threshold = FALSE,
                        void_threshold = FALSE,
                        kernel = kernel_bisquare(),
-                       dist_scale = "log") {
+                       dist_scale = "log",
+                       normalize_decay = TRUE) {
   if (!is.null(...names())) {
     x <- list(...)
   } else {
@@ -111,6 +118,7 @@ ssu_schema <- function(...,
   }
 
   rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "soft", "relative"))
+
   .ssu_schema(
     x,
     type,
@@ -120,7 +128,8 @@ ssu_schema <- function(...,
     adj_threshold = adj_threshold,
     void_threshold = void_threshold,
     kernel = kernel,
-    dist_scale = dist_scale
+    dist_scale = dist_scale,
+    normalize_decay = normalize_decay
   )
 }
 
@@ -136,6 +145,14 @@ ssu_schema <- function(...,
 
   schema <- sort_list(schema)
   validate_schema_order(schema, type)
+
+  if (identical(type, "ideal") &&
+      identical(args$dist_scale, "absolute") &&
+      isTRUE(args$normalize_decay)) {
+    decay <- get("decay", envir = environment(args$kernel))
+    decay <- normalize_decay(decay, schema)
+    assign("decay", decay, envir = environment(args$kernel))
+  }
 
   names(schema) <- names(x)
   class(schema) <- "ssu_schema"
@@ -158,8 +175,8 @@ midpoints <- function(x) {
 validate_schema_order <- function(schema, type) {
   switch(
     type,
-    fixed = check_overlap(schema),
-    relative = check_overlap(schema),
+    #fixed = check_overlap(schema),
+    #relative = check_overlap(schema),
     fuzzy = check_ascending(schema),
     prob = check_ascending(schema),
     ideal = check_ascending(schema)

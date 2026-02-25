@@ -105,3 +105,8 @@ kernel_tricube <- function(decay = 2) {
     ifelse(abs(u) <= 1, (1 - u^2)^3, 0)
   }
 }
+
+
+normalize_decay <- function(decay, schema) {
+  1 / (mean(diff(unlist(schema))) * 0.5 / decay)
+}

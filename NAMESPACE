@@ -2,6 +2,7 @@
 
 S3method(format,gi_threshold)
 S3method(format,ssu_schema)
+S3method(plot,ssu_schema)
 S3method(print,gi_threshold)
 S3method(print,ssu_schema)
 S3method(wt_centroid,SpatVector)

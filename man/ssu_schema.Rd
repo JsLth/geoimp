@@ -11,7 +11,8 @@ ssu_schema(
   adj_threshold = FALSE,
   void_threshold = FALSE,
   kernel = kernel_bisquare(),
-  dist_scale = "log"
+  dist_scale = "log",
+  normalize_decay = TRUE
 )
 }
 \arguments{
@@ -66,6 +67,13 @@ describing the kind of scaling to apply to distances before entering the
 kernel function. Must be one of \code{"absolute"} (unscaled), \code{"log"}
 (log difference), or \code{"relative"} (proportional difference). Defaults
 to \code{"log"}.}
+
+\item{normalize_decay}{If \code{type} is \code{"ideal"} and \code{dist_scale}
+is \code{"absolute"}, the decay parameter must correspond to the scale of
+the data. If \code{normalize_decay} is \code{TRUE}, normalizes the decay
+parameter based on the mean of the differences of the schema benchmarks.
+Ignored if \code{dist_scale} is \code{"log"} or \code{"relative"}. Defaults
+to \code{TRUE}.}
 }
 \value{
 An SSU schema, i.e. a named list containing
