@@ -102,6 +102,54 @@
 #'    be provided.}
 #' }
 #'
+#' @examples
+#' # two types of schemas
+#' # 1. threshold-based schemas require ranges of values
+#' ssu_schema(
+#'   village = c(0, 200),
+#'   town = c(200, 500),
+#'   city = c(500, Inf),
+#'   type = "fixed"
+#' )
+#'
+#' # 2. benchmark-based schemas require "prototypical" midpoints
+#' ssu_schema(
+#'   village = 100,
+#'   town = 350,
+#'   city = 750,
+#'   type = "ideal"
+#' )
+#'
+#' # stochastic schemas must be specified using mean and sd
+#' ssu_schema(
+#'   village = c(mean = 100, sd = 100),
+#'   town = c(mean = 350, sd = 200),
+#'   city = c(mean = 750, sd = 1000),
+#'   type = "soft"
+#' )
+#'
+#' ssu_schema(
+#'   village = c(mean = 100, sd = 100),
+#'   town = c(mean = 400, sd = 400),
+#'   city = c(mean = 1000, sd = 1000),
+#'   type = "fuzzy"
+#' )
+#'
+#' # relative schemas specify probabilities and cannot exceed [0, 1]
+#' ssu_schema(
+#'   village = c(0, 0.33),
+#'   town = c(0.33, 0.66),
+#'   city = c(0.66, 1),
+#'   type = "relative"
+#' )
+#'
+#' # thresholds or benchmarks can be provided as arguments or as a list
+#' schema_list <- list(
+#'   village = c(0, 200),
+#'   town = c(200, 500),
+#'   city = c(500, Inf)
+#' )
+#' ssu_schema(schema_list)
 ssu_schema <- function(...,
                        type = "fixed",
                        closure = "left",
