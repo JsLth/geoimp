@@ -14,7 +14,7 @@ wt_strata_psu <- function(psu,
   } else {
     # two-stage sampling
     groups <- unique(ssu)
-    sid <- unlist(split(gid, ssu)[groups])
+    sid <- unlist(split(gid, ssu))
 
     ssu_fun <- switch(
       schema_type,
@@ -26,6 +26,6 @@ wt_strata_psu <- function(psu,
     )
 
     res <- ssu_fun(weights, ssu, schema, reuse_weights = reuse_weights, ...)
-    do.call(c, res)[match(gid, sid)]
+    do.call(c, res)[order(sid)]
   }
 }
