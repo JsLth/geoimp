@@ -28,10 +28,22 @@ as_threshold_fixed <- function(x, i, n_bins, groups, closure = "left", ...) {
 }
 
 
-as_threshold_ideal <- function(x, i, groups, ...) {
+as_threshold_ideal <- function(x, i, groups, decay = NULL, mean_diff = NULL, ...) {
   name <- groups[i]
-  x <- unlist(x[1])
-  check_vector(x, ptype = numeric(), size = 1, name = name)
+  x <- unlist(x[seq(1, min(length(x), 2))])
+  check_vector(x, ptype = numeric(), size = 1:2, name = name)
+
+  if (length(x) != 2) {
+    x[2] <- decay
+  } else {
+    decay <- x[2]
+  }
+
+  if (!is.null(mean_diff)) {
+    x[2] <- 1 / (mean_diff * 0.5 / decay)
+  }
+
+  names(x) <- c("ideal", "decay")
   attr(x, "name") <- name
   x
 }

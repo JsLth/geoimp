@@ -9,22 +9,24 @@
 \alias{kernel_tricube}
 \title{Kernel functions}
 \usage{
-kernel_gauss(decay = 2)
+kernel_gauss(distance, decay = 1)
 
-kernel_epanechnikov(decay = 2)
+kernel_epanechnikov(distance, decay = 1)
 
-kernel_triangular(decay = 2)
+kernel_triangular(distance, decay = 1)
 
-kernel_boxcar(decay = 2)
+kernel_boxcar(distance, decay = 1)
 
-kernel_bisquare(decay = 2)
+kernel_bisquare(distance, decay = 1)
 
-kernel_tricube(decay = 2)
+kernel_tricube(distance, decay = 1)
 }
 \arguments{
+\item{distance}{A numeric scalar giving a distance to the kernel center.}
+
 \item{decay}{A numeric scalar specifying the rate of decay. Higher values
-lead to a lower probability of being sampled far away from the ideal
-benchmark.}
+lead to a lower probability of being sampled far away from the kernel
+center.}
 }
 \value{
 A function that takes one argument \code{distance}.

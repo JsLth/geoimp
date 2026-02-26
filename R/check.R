@@ -32,8 +32,9 @@ check_vector <- function(x,
     )
   }
 
-  cond <- length(x) == size
+  cond <- length(x) %in% size
   if (!is.null(size) && !cond) {
+    size <- cli::cli_vec(size, style = list(`vec-last` = " or "))
     geoimp_abort("`{name}` must be an object with length {size}, not {length(x)}.")
   }
 }

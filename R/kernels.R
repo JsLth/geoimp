@@ -3,9 +3,10 @@
 #' Kernel functions to use with SSU schemas of type \code{ideal}
 #' (see \code{\link{ssu_schema}}).
 #'
+#' @param distance A numeric scalar giving a distance to the kernel center.
 #' @param decay A numeric scalar specifying the rate of decay. Higher values
-#' lead to a lower probability of being sampled far away from the ideal
-#' benchmark.
+#' lead to a lower probability of being sampled far away from the kernel
+#' center.
 #'
 #' @returns A function that takes one argument \code{distance}.
 #'
@@ -50,63 +51,46 @@
 #' k(log(1000) - log(100))
 #' k(log(1000) - log(500))
 #' k(log(1000) - log(900))
-kernel_gauss <- function(decay = 2) {
-  function(distance) {
-    exp(-0.5 * (distance * decay) ^ 2)
-  }
+kernel_gauss <- function(distance, decay = 1) {
+  exp(-0.5 * (distance * decay) ^ 2)
 }
 
 
 #' @rdname kernels
 #' @export
-kernel_epanechnikov <- function(decay = 2) {
-  function(distance) {
-    u <- distance * decay
-    ifelse(abs(u) <= 1, 0.75 * (1 - u ^ 2), 0)
-  }
+kernel_epanechnikov <- function(distance, decay = 1) {
+  u <- distance * decay
+  ifelse(abs(u) <= 1, 0.75 * (1 - u ^ 2), 0)
 }
 
 
 #' @rdname kernels
 #' @export
-kernel_triangular <- function(decay = 2) {
-  function(distance) {
-    u <- distance * decay
-    ifelse(abs(u) <= 1, 1 - abs(u), 0)
-  }
+kernel_triangular <- function(distance, decay = 1) {
+  u <- distance * decay
+  ifelse(abs(u) <= 1, 1 - abs(u), 0)
 }
 
 
 #' @rdname kernels
 #' @export
-kernel_boxcar <- function(decay = 2) {
-  function(distance) {
-    u <- distance * decay
-    ifelse(abs(u) <= 1, 1, 0)
-  }
+kernel_boxcar <- function(distance, decay = 1) {
+  u <- distance * decay
+  ifelse(abs(u) <= 1, 1, 0)
 }
 
 
 #' @rdname kernels
 #' @export
-kernel_bisquare <- function(decay = 2) {
-  function(distance) {
-    u <- distance * decay
-    ifelse(abs(u) <= 1, (1 - u^2)^2, 0)
-  }
+kernel_bisquare <-   function(distance, decay = 1) {
+  u <- distance * decay
+  ifelse(abs(u) <= 1, (1 - u^2)^2, 0)
 }
 
 
 #' @rdname kernels
 #' @export
-kernel_tricube <- function(decay = 2) {
-  function(distance) {
-    u <- distance * decay
-    ifelse(abs(u) <= 1, (1 - u^2)^3, 0)
-  }
-}
-
-
-normalize_decay <- function(decay, schema) {
-  1 / (mean(diff(unlist(schema))) * 0.5 / decay)
+kernel_tricube <- function(distance, decay = 1) {
+  u <- distance * decay
+  ifelse(abs(u) <= 1, (1 - u^2)^3, 0)
 }

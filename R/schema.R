@@ -3,14 +3,24 @@
 #' Creates schemas for secondary sampling in \code{\link{wt_strata}}. Schemas
 #' provide ways to "translate" between weights rasters and auxiliary survey
 #' data. Example: When a survey respondent states they live in a small town,
-#' what population values does this refer to?
+#' what population values does this correspond to?
 #'
 #' @param ... Either a single named list or multiple named arguments where
 #' the names provide the group names and the values represent thresholds or
 #' benchmarks.
 #' @param type Type of schema. Must be one of \code{fixed}, \code{fuzzy},
 #' \code{prob}, \code{ideal}, or \code{relative}. See Details. Defaults to
-#' \code{fixed}.
+#' \code{fixed}. The following parameters must be provided with each group in
+#' \code{...}:
+#' \itemize{
+#'  \item{\code{fixed}: A lower and upper threshold}
+#'  \item{\code{fuzzy}: A mean and standard deviation}
+#'  \item{\code{soft}: A mean and standard deviation}
+#'  \item{\code{ideal} An ideal value (optionally, a decay value that overwrites
+#'  the one specified in \code{kernel})}
+#'  \item{\code{relative}: A lower and upper threshold specified as a
+#'  proportion (0 to 1)}
+#' }
 #' @param closure If \code{type} is \code{"fixed"}, a character string
 #' specifying whether threshold intervals are closed on the left or the right.
 #' Can be \code{"left"} (default) or \code{"right"}. Interval closures are
@@ -50,6 +60,12 @@
 #' kernel function. Must be one of \code{"absolute"} (unscaled), \code{"log"}
 #' (log difference), or \code{"relative"} (proportional difference). Defaults
 #' to \code{"log"}.
+#' @param decay If \code{type} is \code{"ideal"}, specifies the default rate
+#' of decay from the ideal benchmark. Higher values indicate a higher decay.
+#' Note that values around 1 are only sensible for log or relative scales. The
+#' optional decay specified in \code{...} overwrites this argument. If
+#' \code{dist_scale} is \code{"absolute"}, consider normalizing the decay
+#' rate by setting \code{normalize_decay} to \code{TRUE}. Defaults to 1.
 #' @param normalize_decay If \code{type} is \code{"ideal"} and \code{dist_scale}
 #' is \code{"absolute"}, the decay parameter must correspond to the scale of
 #' the data. If \code{normalize_decay} is \code{TRUE}, normalizes the decay
@@ -155,8 +171,9 @@ ssu_schema <- function(...,
                        closure = "left",
                        adj_threshold = FALSE,
                        void_threshold = FALSE,
-                       kernel = kernel_bisquare(),
+                       kernel = kernel_bisquare,
                        dist_scale = "log",
+                       decay = 1,
                        normalize_decay = TRUE) {
   if (!is.null(...names())) {
     x <- list(...)
@@ -177,6 +194,7 @@ ssu_schema <- function(...,
     void_threshold = void_threshold,
     kernel = kernel,
     dist_scale = dist_scale,
+    decay = decay,
     normalize_decay = normalize_decay
   )
 }
@@ -184,6 +202,12 @@ ssu_schema <- function(...,
 
 .ssu_schema <- function(x, type = "fixed", ...) {
   args <- list(...)
+
+  if (identical(type, "ideal") &&
+      identical(args$dist_scale, "absolute") &&
+      isTRUE(args$normalize_decay)) {
+    try(args$mean_diff <- mean(abs(diff(unlist(x)))))
+  }
 
   schema <- .map(
     as_threshold,
@@ -194,13 +218,6 @@ ssu_schema <- function(...,
   schema <- sort_list(schema)
   validate_schema_order(schema, type)
 
-  if (identical(type, "ideal") &&
-      identical(args$dist_scale, "absolute") &&
-      isTRUE(args$normalize_decay)) {
-    decay <- get("decay", envir = environment(args$kernel))
-    decay <- normalize_decay(decay, schema)
-    assign("decay", decay, envir = environment(args$kernel))
-  }
 
   names(schema) <- names(x)
   class(schema) <- "ssu_schema"
@@ -225,9 +242,9 @@ validate_schema_order <- function(schema, type) {
     type,
     #fixed = check_overlap(schema),
     #relative = check_overlap(schema),
-    fuzzy = check_ascending(schema),
-    prob = check_ascending(schema),
-    ideal = check_ascending(schema)
+    fuzzy = check_ascending(lapply(schema, \(x) x[[1]])),
+    soft = check_ascending(lapply(schema, \(x) x[[1]])),
+    ideal = check_ascending(lapply(schema, \(x) x[[1]]))
   )
 }
 

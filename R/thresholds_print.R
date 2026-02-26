@@ -46,12 +46,14 @@ format_threshold_ideal <- function(field, max_nc, ...) {
   cur_nc <- nchar(name) - 1
   max_nc <- max_nc %||% (cur_nc + 1)
   ws <- strrep(" ", max_nc - cur_nc)
-  call <- cli::style_bold(cli::col_red(field))
+  call <- cli::style_bold(cli::col_red(field[1]))
+  decay <- cli::col_magenta(round(field[2], 3))
   sprintf(
-    "%s%s= %s",
+    "%s%s= %s (\u03bb = %s)",
     cli::style_italic(name),
     ws,
-    call
+    call,
+    decay
   )
 }
 
