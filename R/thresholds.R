@@ -49,10 +49,17 @@ as_threshold_ideal <- function(x, i, groups, decay = NULL, mean_diff = NULL, ...
 }
 
 
-as_threshold_dist <- function(x, i, groups, ...) {
+as_threshold_dist <- function(x, i, groups, default_sd = NULL, cv = 0.2, ...) {
   name <- groups[i]
   x <- unlist(x[seq(1, min(length(x), 2))])
-  check_vector(x, ptype = numeric(), size = 2, name = name)
+  check_vector(x, ptype = numeric(), size = 1:2, name = name)
+
+  if (length(x) != 2) {
+    x[2] <- default_sd %||% abs(x[1]) * 0.2
+  } else {
+    decay <- x[2]
+  }
+
   names(x) <- c("mean", "sd")
   attr(x, "name") <- name
   x

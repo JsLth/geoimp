@@ -51,6 +51,14 @@
 #' covers the entire range of values in \code{weights}, this argument should
 #' do nothing. Ignored if \code{adj_threshold} is \code{FALSE}. Consider this
 #' argument a nuclear option, if threshold adjustment is not sufficient.
+#' @param default_sd If \code{type} is \code{"fuzzy"} or \code{"soft"},
+#' specifies a default standard deviation. Defaults to \code{NULL}, in which
+#' case the standard deviation is derived from \code{cv} or specified directly
+#' in \code{...}.
+#' @param cv If \code{type} is \code{"fuzzy"} or \code{"soft"}, specifies a
+#' coefficient of variation to compute a fallback standard deviation. Defaults
+#' to 0.2. This value is multiplied with the mean to estimate a reasonable
+#' standard deviation.
 #' @param kernel If \code{type} is \code{"ideal"}, a
 #' \link[=kernel_gauss]{kernel function} that describes the decay around an
 #' ideal value. The function needs to accept exactly one argument (a distance
@@ -171,6 +179,8 @@ ssu_schema <- function(...,
                        closure = "left",
                        adj_threshold = FALSE,
                        void_threshold = FALSE,
+                       default_sd = NULL,
+                       cv = 0.2,
                        kernel = kernel_bisquare,
                        dist_scale = "log",
                        decay = 1,
