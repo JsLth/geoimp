@@ -11,6 +11,8 @@ ssu_schema(
   closure = "left",
   adj_threshold = FALSE,
   void_threshold = FALSE,
+  default_sd = NULL,
+  cv = 0.2,
   kernel = kernel_bisquare,
   dist_scale = "log",
   decay = 1,
@@ -69,6 +71,16 @@ covers the entire range of values in \code{weights}, this argument should
 do nothing. Ignored if \code{adj_threshold} is \code{FALSE}. Consider this
 argument a nuclear option, if threshold adjustment is not sufficient.}
 
+\item{default_sd}{If \code{type} is \code{"fuzzy"} or \code{"soft"},
+specifies a default standard deviation. Defaults to \code{NULL}, in which
+case the standard deviation is derived from \code{cv} or specified directly
+in \code{...}.}
+
+\item{cv}{If \code{type} is \code{"fuzzy"} or \code{"soft"}, specifies a
+coefficient of variation to compute a fallback standard deviation. Defaults
+to 0.2. This value is multiplied with the mean to estimate a reasonable
+standard deviation.}
+
 \item{kernel}{If \code{type} is \code{"ideal"}, a
 \link[=kernel_gauss]{kernel function} that describes the decay around an
 ideal value. The function needs to accept exactly one argument (a distance
@@ -80,9 +92,10 @@ kernel function. Must be one of \code{"absolute"} (unscaled), \code{"log"}
 (log difference), or \code{"relative"} (proportional difference). Defaults
 to \code{"log"}.}
 
-\item{decay}{If \code{type} is \code{"ideal"}, specifies the rate of decay
-from the ideal benchmark. Higher values indicate a higher decay. Note that
-values around 1 are only sensible for log or relative scales. If
+\item{decay}{If \code{type} is \code{"ideal"}, specifies the default rate
+of decay from the ideal benchmark. Higher values indicate a higher decay.
+Note that values around 1 are only sensible for log or relative scales. The
+optional decay specified in \code{...} overwrites this argument. If
 \code{dist_scale} is \code{"absolute"}, consider normalizing the decay
 rate by setting \code{normalize_decay} to \code{TRUE}. Defaults to 1.}
 
