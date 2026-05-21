@@ -20,19 +20,39 @@ plot.ssu_schema <- function(x, ...) {
 plot_schema_fixed <- function(x, ...) {
   schema <- as.data.frame(do.call(rbind, x))
   schema <- cbind(group = rownames(schema), schema)
+  n_groups <- nrow(schema)
   rownames(schema) <- NULL
+
+  lower_open <- is.infinite(schema$lower[1])
+  upper_open <- is.infinite(schema$upper[n_groups])
+  if (lower_open || upper_open) {
+    full <- unique(c(schema$lower, schema$upper))
+    full <- full[!is.infinite(full)]
+    frange <- range(full)
+    overshoot <- (diff(frange) * 0.2) / (0.3 * n_groups)
+    schema$lower[is.infinite(schema$lower)] <- frange[1] - overshoot
+    schema$upper[is.infinite(schema$upper)] <- frange[2] + overshoot
+  }
+
+  schema$group <- factor(schema$group, levels = unique(schema$group))
+  schema$y <- as.numeric(schema$group)
+  schema$yend1 <- schema$y - 0.1
+  schema$yend2 <- schema$yend1
+  if (lower_open) {
+    schema$yend1[1] <- schema$yend1[1] + 0.1
+  }
+
+  if (upper_open) {
+    schema$yend2[n_groups] <- schema$yend2[n_groups] + 0.1
+  }
 
   ggplot2::ggplot(schema) +
     ggplot2::geom_segment(ggplot2::aes(x = lower, xend = upper, y = group)) +
     ggplot2::geom_segment(ggplot2::aes(
-      x = lower, xend = lower,
-      y = as.numeric(as.factor(group)) - 0.1,
-      yend = as.numeric(as.factor(group))
+      x = lower, xend = lower, y = y, yend = yend1
     )) +
     ggplot2::geom_segment(ggplot2::aes(
-      x = upper, xend = upper,
-      y = as.numeric(as.factor(group)) - 0.1,
-      yend = as.numeric(as.factor(group))
+      x = upper, xend = upper, y = y, yend = yend2
     )) +
     ggplot2::geom_text(
       ggplot2::aes(
@@ -77,7 +97,12 @@ plot_schema_ideal <- function(x, range = NULL, ...) {
       global_max <- last(schema$ideal) * (1 + 1 / last(schema$decay))
     }
   )
-  idx <- seq(global_min, global_max, length.out = 10000)
+
+  idx <- seq(
+    range[1] %||% global_min,
+    range[2] %||% global_max,
+    length.out = 10000
+  )
 
   weights <- lapply(
     schema$group,
@@ -117,7 +142,7 @@ plot_schema_dist <- function(x, ...) {
   schema <- cbind(group = rownames(schema), schema)
   rownames(schema) <- NULL
 
-  idx <- seq_len(abs(diff(range(schema$ideal))) * 2)
+  idx <- seq_len(abs(diff(range(schema$mean))) * 2)
   weights <- lapply(
     schema$group,
     function(g) {
@@ -138,7 +163,7 @@ plot_schema_dist <- function(x, ...) {
       ggplot2::aes(x = mean, y = max_weight + max_weight * 0.05, label = group)
     ) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.05))) +
-    ggplot2::labs(x = "Reference scale", y = "Weight") +
+    ggplot2::labs(x = "Reference scale", y = "Likelihood") +
     ggplot2::theme_classic() +
     ggplot2::theme(axis.line.x = ggplot2::element_line(linewidth = 1))
 }
