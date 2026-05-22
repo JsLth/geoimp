@@ -12,7 +12,6 @@ format.gi_threshold <- function(x, max_nc = NULL, ...) {
     fixed = format_threshold_fixed,
     ideal = format_threshold_ideal,
     fuzzy = format_threshold_fuzzy,
-    soft = format_threshold_soft,
     relative = format_threshold_relative
   )
 
@@ -68,26 +67,6 @@ format_threshold_fuzzy <- function(field, max_nc, ...) {
     cli::col_red(field[[1]]),
     cli::col_red(field[[2]])
   ))
-  sprintf(
-    "%s%s~ %s",
-    cli::style_italic(name),
-    ws,
-    call
-  )
-}
-
-
-format_threshold_soft <- function(field, max_nc, ...) {
-  name <- attr(field, "name")
-  cur_nc <- nchar(name) - 1
-  max_nc <- max_nc %||% (cur_nc + 1)
-  ws <- strrep(" ", max_nc - cur_nc)
-  call <- cli::style_bold(sprintf(
-    "N(mean = %s, sd = %s)",
-    cli::col_red(field[["mean"]]),
-    cli::col_red(field[["sd"]])
-  ))
-  name <- sprintf("P('%s' | weight)", name)
   sprintf(
     "%s%s~ %s",
     cli::style_italic(name),

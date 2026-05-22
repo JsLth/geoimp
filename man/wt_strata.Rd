@@ -96,7 +96,7 @@ already detailed and leaves little space within each zone, reusing weights
 can be superfluous.
 
 Only relevant if the schema is threshold-based, i.e., the argument is
-silently ignored if the schema is of type soft or ideal.}
+silently ignored if the schema is of type ideal.}
 
 \item{smooth}{If \code{TRUE} and if \code{weights} is an object of class
 \code{SpatRaster}, computes focal statistics of the raster before entering

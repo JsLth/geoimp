@@ -46,7 +46,7 @@ proto_schema <- function(weights,
                          closure = "left",
                          ...,
                          drop_zero = TRUE) {
-  rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "soft", "relative"))
+  rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "relative"))
   style <- match.arg(style, c(
     "fixed", "sd", "equal", "quantile", "kmeans",
     "hclust", "bclust", "fisher", "jenks"

@@ -11,6 +11,7 @@ ssu_schema(
   closure = "left",
   adj_threshold = FALSE,
   void_threshold = FALSE,
+  warn_reorder = TRUE,
   default_sd = NULL,
   cv = 0.2,
   kernel = kernel_bisquare,
@@ -25,15 +26,14 @@ ssu_schema(
 \item{...}{For future extension, not currently used.}
 
 \item{type}{Type of schema. Must be one of \code{fixed}, \code{fuzzy},
-\code{prob}, \code{ideal}, or \code{relative}. See Details. Defaults to
+\code{ideal}, or \code{relative}. See Details. Defaults to
 \code{fixed}. The following parameters must be provided with each group in
 \code{...}:
 \itemize{
 \item{\code{fixed}: A lower and upper threshold}
 \item{\code{fuzzy}: A mean and standard deviation}
-\item{\code{soft}: A mean and standard deviation}
 \item{\code{ideal} An ideal value (optionally, a decay value that overwrites
-the one specified in \code{kernel})}
+\code{decay})}
 \item{\code{relative}: A lower and upper threshold specified as a
 proportion (0 to 1)}
 }}
@@ -71,12 +71,22 @@ covers the entire range of values in \code{weights}, this argument should
 do nothing. Ignored if \code{adj_threshold} is \code{FALSE}. Consider this
 argument a nuclear option, if threshold adjustment is not sufficient.}
 
-\item{default_sd}{If \code{type} is \code{"fuzzy"} or \code{"soft"},
+\item{warn_reorder}{If \code{type} is \code{"fuzzy"}, thresholds can
+sometimes be invalid when standard deviations are too wide and distributions
+overlap each other. In such cases, benchmarks of a higher group can be
+smaller than those of lower groups. The algorithm sorts all benchmarks
+such that thresholds are strictly ascending. This behavior
+should not be a problem if the overlap of distributions is small. However,
+if the overlap is large, sorting can lead to unexpected results. If
+\code{warn_reorder} is \code{TRUE} (default), the geoimpuation algorithm
+a warning if sorting is necessary.}
+
+\item{default_sd}{If \code{type} is \code{"fuzzy"},
 specifies a default standard deviation. Defaults to \code{NULL}, in which
 case the standard deviation is derived from \code{cv} or specified directly
 in \code{...}.}
 
-\item{cv}{If \code{type} is \code{"fuzzy"} or \code{"soft"}, specifies a
+\item{cv}{If \code{type} is \code{"fuzzy"}, specifies a
 coefficient of variation to compute a fallback standard deviation. Defaults
 to 0.2. This value is multiplied with the mean to estimate a reasonable
 standard deviation.}
@@ -137,12 +147,6 @@ other words, thresholds are not fixed for all PSUs but change to a
 certain degree and can account for threshold uncertainty. For each
 group, a mean and standard deviation need to be provided.}
 
-\item{\code{soft}}{Soft schemas define benchmarks that are used to
-weight raster cells according to their likelihood in a normal
-distribution. You may want to use soft schemas, if raster weights
-and survey responses have a uncertain or noisy relationship. For each
-group, a mean and standard deviation need to be provided.}
-
 \item{\code{ideal}}{Ideal schemas define prototypical benchmarks that are
 used to weight raster cells according to their proximity to these ideals
 using a kernel function. You may want to use ideal schemas, if you
@@ -174,14 +178,6 @@ ssu_schema(
   town = 350,
   city = 750,
   type = "ideal"
-)
-
-# stochastic schemas must be specified using mean and sd
-ssu_schema(
-  village = c(mean = 100, sd = 100),
-  town = c(mean = 350, sd = 200),
-  city = c(mean = 750, sd = 1000),
-  type = "soft"
 )
 
 ssu_schema(

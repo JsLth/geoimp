@@ -6,7 +6,6 @@ format.ssu_schema <- function(x, ...) {
     fixed = "fixed thresholds",
     ideal = "ideal thresholds",
     fuzzy = "fuzzy thresholds",
-    soft = "soft thresholds",
     relative = "relative thresholds"
   )
   prefix <- sprintf("SSU schema using %s", type_fmt)
@@ -17,7 +16,6 @@ format.ssu_schema <- function(x, ...) {
       fixed = "Points are only sampled within these thresholds.",
       ideal = "Points are sampled based on distance to these benchmarks.",
       fuzzy = "Points are sampled within thresholds around these distributions.",
-      soft = "Points have a probability of being sampled within these distributions.",
       relative = "Points are sampled within these quantiles of the respective sampling unit."
     )
   )

@@ -11,7 +11,6 @@ proto_schema(
   style = "quantile",
   closure = "left",
   ...,
-  rel_sd = 0.1,
   drop_zero = TRUE
 )
 }
@@ -27,13 +26,7 @@ ordinal and ordered ascending.}
 \code{\link[classInt]{classIntervals}}.}
 
 \item{...}{Further arguments passed to
-\code{\link[classInt]{classIntervals}}. For \code{as_schema}, arguments
-passed to other methods.}
-
-\item{rel_sd}{If \code{style} is \code{fuzzy} or \code{prob}, the proportion
-of each benchmark to assume as standard deviation. For example, if a
-benchmark of 150 is computed and \code{rel_sd = 0.1}, the standard deviation
-is assumed to be 15. Defaults to 0.1.}
+\code{\link{ssu_schema}}.}
 
 \item{drop_zero}{Whether to remove all zeroes from \code{weights}. Can be
 useful to prevent biases in rasters that are predominantly zero.}

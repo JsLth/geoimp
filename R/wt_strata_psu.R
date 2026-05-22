@@ -21,7 +21,6 @@ wt_strata_psu <- function(psu,
       fixed = ssu_fixed,
       ideal = ssu_ideal,
       fuzzy = ssu_fuzzy,
-      soft = ssu_soft,
       relative = ssu_relative
     )
 

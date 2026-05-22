@@ -10,8 +10,7 @@ plot.ssu_schema <- function(x, ...) {
     type,
     fixed = plot_schema_fixed(x, ...),
     ideal = plot_schema_ideal(x, ...),
-    soft = plot_schema_dist(x, ...),
-    fuzzy = plot_schema_dist(x, ...),
+    fuzzy = plot_schema_fuzzy(x, ...),
     relative = plot_schema_fixed(x, ...)
   )
 }
@@ -136,7 +135,7 @@ plot_schema_ideal <- function(x, range = NULL, ...) {
 }
 
 
-plot_schema_dist <- function(x, ...) {
+plot_schema_fuzzy <- function(x, ...) {
   schema <- as.data.frame(do.call(rbind, x))
   names(schema) <- c("mean", "sd")
   schema <- cbind(group = rownames(schema), schema)

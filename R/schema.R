@@ -9,15 +9,14 @@
 #' the names provide the group names and the values represent thresholds or
 #' benchmarks.
 #' @param type Type of schema. Must be one of \code{fixed}, \code{fuzzy},
-#' \code{prob}, \code{ideal}, or \code{relative}. See Details. Defaults to
+#' \code{ideal}, or \code{relative}. See Details. Defaults to
 #' \code{fixed}. The following parameters must be provided with each group in
 #' \code{...}:
 #' \itemize{
 #'  \item{\code{fixed}: A lower and upper threshold}
 #'  \item{\code{fuzzy}: A mean and standard deviation}
-#'  \item{\code{soft}: A mean and standard deviation}
 #'  \item{\code{ideal} An ideal value (optionally, a decay value that overwrites
-#'  the one specified in \code{kernel})}
+#'  \code{decay})}
 #'  \item{\code{relative}: A lower and upper threshold specified as a
 #'  proportion (0 to 1)}
 #' }
@@ -60,11 +59,11 @@
 #' if the overlap is large, sorting can lead to unexpected results. If
 #' \code{warn_reorder} is \code{TRUE} (default), the geoimpuation algorithm
 #' a warning if sorting is necessary.
-#' @param default_sd If \code{type} is \code{"fuzzy"} or \code{"soft"},
+#' @param default_sd If \code{type} is \code{"fuzzy"},
 #' specifies a default standard deviation. Defaults to \code{NULL}, in which
 #' case the standard deviation is derived from \code{cv} or specified directly
 #' in \code{...}.
-#' @param cv If \code{type} is \code{"fuzzy"} or \code{"soft"}, specifies a
+#' @param cv If \code{type} is \code{"fuzzy"}, specifies a
 #' coefficient of variation to compute a fallback standard deviation. Defaults
 #' to 0.2. This value is multiplied with the mean to estimate a reasonable
 #' standard deviation.
@@ -114,12 +113,6 @@
 #'    certain degree and can account for threshold uncertainty. For each
 #'    group, a mean and standard deviation need to be provided.}
 #'
-#'  \item{\code{soft}}{Soft schemas define benchmarks that are used to
-#'    weight raster cells according to their likelihood in a normal
-#'    distribution. You may want to use soft schemas, if raster weights
-#'    and survey responses have a uncertain or noisy relationship. For each
-#'    group, a mean and standard deviation need to be provided.}
-#'
 #'  \item{\code{ideal}}{Ideal schemas define prototypical benchmarks that are
 #'    used to weight raster cells according to their proximity to these ideals
 #'    using a kernel function. You may want to use ideal schemas, if you
@@ -151,14 +144,6 @@
 #'   town = 350,
 #'   city = 750,
 #'   type = "ideal"
-#' )
-#'
-#' # stochastic schemas must be specified using mean and sd
-#' ssu_schema(
-#'   village = c(mean = 100, sd = 100),
-#'   town = c(mean = 350, sd = 200),
-#'   city = c(mean = 750, sd = 1000),
-#'   type = "soft"
 #' )
 #'
 #' ssu_schema(
@@ -208,7 +193,7 @@ ssu_schema <- function(...,
     }
   }
 
-  rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "soft", "relative"))
+  rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "relative"))
 
   .ssu_schema(
     x,
@@ -272,7 +257,6 @@ validate_schema_order <- function(schema, type) {
     #fixed = check_overlap(schema),
     #relative = check_overlap(schema),
     fuzzy = check_ascending(lapply(schema, \(x) x[[1]])),
-    soft = check_ascending(lapply(schema, \(x) x[[1]])),
     ideal = check_ascending(lapply(schema, \(x) x[[1]]))
   )
 }

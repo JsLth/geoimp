@@ -3,8 +3,7 @@ as_threshold <- function(x, i, type = "fixed", ...) {
     type,
     fixed = as_threshold_fixed(x, i, ...),
     ideal = as_threshold_ideal(x, i, ...),
-    fuzzy = as_threshold_dist(x, i, ...),
-    soft = as_threshold_dist(x, i, ...),
+    fuzzy = as_threshold_fuzzy(x, i, ...),
     relative = as_threshold_quantile(x, i, ...)
   )
 
@@ -49,7 +48,7 @@ as_threshold_ideal <- function(x, i, groups, decay = NULL, mean_diff = NULL, ...
 }
 
 
-as_threshold_dist <- function(x, i, groups, default_sd = NULL, cv = 0.2, ...) {
+as_threshold_fuzzy <- function(x, i, groups, default_sd = NULL, cv = 0.2, ...) {
   name <- groups[i]
   x <- unlist(x[seq(1, min(length(x), 2))])
   check_vector(x, ptype = numeric(), size = 1:2, name = name)
