@@ -5,6 +5,15 @@ ssu_fuzzy <- function(weights,
                       schema,
                       reuse_weights = TRUE,
                       ...) {
+  thresholds <- thresholds_from_fuzzy(schema)
+  args <- attr(schema, "args")
+  args <- c(list(thresholds, type = "fixed"), args)
+  schema <- do.call(ssu_schema, args)
+  ssu_fixed(weights, ssu, schema, reuse_weights = reuse_weights, ...)
+}
+
+
+thresholds_from_fuzzy <- function(schema) {
   benchmarks <- vapply(
     schema,
     function(x) rnorm(1, x["mean"], x["sd"]),
@@ -25,6 +34,5 @@ ssu_fuzzy <- function(weights,
   benchmarks <- c(-Inf, midpoints(sort(benchmarks)), Inf)
   thresholds <- benchmarks_to_thresholds(benchmarks)
   names(thresholds) <- names(schema)
-  schema <- ssu_schema(thresholds, type = "fixed")
-  ssu_fixed(weights, ssu, schema, reuse_weights = reuse_weights, ...)
+  thresholds
 }

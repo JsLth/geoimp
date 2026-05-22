@@ -9,6 +9,8 @@ ssu_relative <- function(weights,
   benchmarks <- quantile(weights, probs = probs, na.rm = TRUE)
   thresholds <- benchmarks_to_thresholds(benchmarks)
   names(thresholds) <- names(schema)
-  schema <- ssu_schema(thresholds, type = "fixed")
+  args <- attr(schema, "args")
+  args <- c(list(thresholds, type = "fixed"), args)
+  schema <- do.call(ssu_schema, args)
   ssu_fixed(weights, ssu, schema, reuse_weights = reuse_weights, ...)
 }
