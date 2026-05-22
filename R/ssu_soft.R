@@ -50,7 +50,7 @@ ssu_soft_single <- function(group,
     lik <- dnorm(weight_vals, mean = mean, sd = sd)
     max_lik <- dnorm(mean, mean = mean, sd = sd)
     weights <- lik / max_lik
-    weights[weights[[1]] >= 1e-10] <- NA
+    weights[weights[[1]] <= 1e-10] <- NA
     check_weights_overflow(weights, size, ...)
     check_zero_weight(weights)
     check_weight_concentration(weights)

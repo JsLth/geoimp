@@ -52,6 +52,14 @@ check_length <- function(x, len, null = FALSE, name = deparse(substitute(x))) {
 }
 
 
+check_dots_named <- function(...) {
+  cond <- all(nzchar(...names()))
+  if (!cond) {
+    geoimp_abort("All argumenst in `...` must be named.")
+  }
+}
+
+
 check_named <- function(x, nms = NULL, null = FALSE, name = deparse(substitute(x))) {
   if (is.null(x) && null) return()
   cond1 <- !is.null(names(x))
