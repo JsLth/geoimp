@@ -51,6 +51,15 @@
 #' covers the entire range of values in \code{weights}, this argument should
 #' do nothing. Ignored if \code{adj_threshold} is \code{FALSE}. Consider this
 #' argument a nuclear option, if threshold adjustment is not sufficient.
+#' @param warn_reorder If \code{type} is \code{"fuzzy"}, thresholds can
+#' sometimes be invalid when standard deviations are too wide and distributions
+#' overlap each other. In such cases, benchmarks of a higher group can be
+#' smaller than those of lower groups. The algorithm sorts all benchmarks
+#' such that thresholds are strictly ascending. This behavior
+#' should not be a problem if the overlap of distributions is small. However,
+#' if the overlap is large, sorting can lead to unexpected results. If
+#' \code{warn_reorder} is \code{TRUE} (default), the geoimpuation algorithm
+#' a warning if sorting is necessary.
 #' @param default_sd If \code{type} is \code{"fuzzy"} or \code{"soft"},
 #' specifies a default standard deviation. Defaults to \code{NULL}, in which
 #' case the standard deviation is derived from \code{cv} or specified directly
@@ -179,6 +188,7 @@ ssu_schema <- function(...,
                        closure = "left",
                        adj_threshold = FALSE,
                        void_threshold = FALSE,
+                       warn_reorder = TRUE,
                        default_sd = NULL,
                        cv = 0.2,
                        kernel = kernel_bisquare,
@@ -186,10 +196,16 @@ ssu_schema <- function(...,
                        decay = 1,
                        normalize_decay = TRUE) {
   if (!is.null(...names())) {
+    check_dots_named(...)
     x <- list(...)
   } else {
     x <- ..1
-    check_named(x)
+
+    if (is.null(names(x))) {
+      cli::cli_abort(
+        "When providing unnamed arguments to `...`, the first argument must be a named list.",
+      )
+    }
   }
 
   rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "soft", "relative"))
@@ -202,6 +218,9 @@ ssu_schema <- function(...,
     closure = closure,
     adj_threshold = adj_threshold,
     void_threshold = void_threshold,
+    warn_reorder = warn_reorder,
+    default_sd = default_sd,
+    cv = cv,
     kernel = kernel,
     dist_scale = dist_scale,
     decay = decay,
@@ -228,7 +247,7 @@ ssu_schema <- function(...,
   schema <- sort_list(schema)
   validate_schema_order(schema, type)
 
-
+  args <- args[!names(args) %in% c("n_bins", "groups")]
   names(schema) <- names(x)
   class(schema) <- "ssu_schema"
   attr(schema, "type") <- type
