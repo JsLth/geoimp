@@ -18,12 +18,7 @@
 #' @param style Method to generate thresholds. Passed to
 #' \code{\link[classInt]{classIntervals}}.
 #' @param ... Further arguments passed to
-#' \code{\link[classInt]{classIntervals}}. For \code{as_schema}, arguments
-#' passed to other methods.
-#' @param rel_sd If \code{style} is \code{fuzzy} or \code{prob}, the proportion
-#' of each benchmark to assume as standard deviation. For example, if a
-#' benchmark of 150 is computed and \code{rel_sd = 0.1}, the standard deviation
-#' is assumed to be 15. Defaults to 0.1.
+#' \code{\link{ssu_schema}}.
 #' @param drop_zero Whether to remove all zeroes from \code{weights}. Can be
 #' useful to prevent biases in rasters that are predominantly zero.
 #' @param x A named list or dataframe containing interval information.
@@ -45,13 +40,12 @@
 #' proto_schema(dummy$pop, dummy$survey$place_type)
 #' proto_schema(dummy$pop, dummy$survey$place_type, style = "kmeans")
 proto_schema <- function(weights,
-                          ssu,
-                          type = "fixed",
-                          style = "quantile",
-                          closure = "left",
-                          ...,
-                          rel_sd = 0.1,
-                          drop_zero = TRUE) {
+                         ssu,
+                         type = "fixed",
+                         style = "quantile",
+                         closure = "left",
+                         ...,
+                         drop_zero = TRUE) {
   rlang::arg_match(type, c("fixed", "ideal", "fuzzy", "soft", "relative"))
   style <- match.arg(style, c(
     "fixed", "sd", "equal", "quantile", "kmeans",
@@ -73,18 +67,16 @@ proto_schema <- function(weights,
   groups <- levels(ssu)
   n <- length(unique(ssu))
   weights_mat <- drop_na(as.matrix(weights))
-  bins <- classInt::classIntervals(weights_mat, n, style = style, ...)$brks
+  bins <- classInt::classIntervals(weights_mat, n, style = style)$brks
   bins <- switch(
     type,
     fixed = benchmarks_to_thresholds(bins),
-    ideal = as.list(midpoints(bins)),
-    fuzzy = lapply(midpoints(bins), function(x) c(mean = x, sd = x * rel_sd)),
-    soft = lapply(midpoints(bins), function(x) c(mean = x, sd = x * rel_sd)),
     relative = {
       probs <- bins / max(bins)
       probs[1] <- 0
       benchmarks_to_thresholds(probs)
-    }
+    },
+    as.list(midpoints(bins))
   )
   names(bins) <- groups
   ssu_schema(bins, type = type, ...)
