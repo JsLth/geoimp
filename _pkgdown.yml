@@ -50,6 +50,7 @@ reference:
       - wp_projects
       - wp_datasets
       - wp_meta
+      - synth
 
   - title: Kernel functions
     contents:

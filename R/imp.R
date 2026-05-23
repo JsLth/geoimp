@@ -9,11 +9,6 @@
 
 
 
-#' Geoimpute incomplete spatial information
-#'
-#' @description
-#' Perform geoimputation for incomplete spatial datasets.
-#'
 imp_incomplete <- function() {
 
 }
