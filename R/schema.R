@@ -13,8 +13,9 @@
 #' \code{fixed}. The following parameters must be provided with each group in
 #' \code{...}:
 #' \itemize{
-#'  \item{\code{fixed}: A lower and upper threshold}
-#'  \item{\code{fuzzy}: A mean and standard deviation}
+#'  \item{\code{fixed}: A lower and upper threshold, or a single value for
+#'  categorical matching (equivalent to setting lower and upper to the same value)}
+#'  \item{\code{fuzzy}: A mean (optionally, a standard deviation)}
 #'  \item{\code{ideal} An ideal value (optionally, a decay value that overwrites
 #'  \code{decay})}
 #'  \item{\code{relative}: A lower and upper threshold specified as a
@@ -105,7 +106,8 @@
 #' \describe{
 #'  \item{\code{fixed}}{Fixed schemas define "hard" thresholds that are
 #'    known in advance and do not change during sampling. For each group,
-#'    a lower and an upper boundary need to be provided.}
+#'    a lower and an upper boundary need to be provided. If the weights
+#'    dataset is categorical, a single value can be provided alternatively.}
 #'
 #'  \item{\code{fuzzy}}{Fuzzy schemas define benchmarks that are used to
 #'    sample fixed thresholds from a normal distribution for each PSU. In
@@ -263,6 +265,7 @@ validate_schema_order <- function(schema, type) {
 
 
 sort_list <- function(x) {
+  if (any(vapply(x, is.character, logical(1)))) return(x)
   width <- min(lengths(x))
   vals <- lapply(seq_len(width), function(i) {
     vapply(x, `[[`, numeric(1), i)

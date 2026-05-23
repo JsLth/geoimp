@@ -16,8 +16,15 @@ as_threshold <- function(x, i, type = "fixed", ...) {
 as_threshold_fixed <- function(x, i, n_bins, groups, closure = "left", ...) {
   name <- groups[i]
   x <- unlist(x[seq(1, min(length(x), 2))])
-  check_vector(x, ptype = numeric(), size = 2, name = name)
-  names(x) <- c("lower", "upper")
+
+  if (is.character(x)) {
+    check_vector(x, ptype = "", size = 1, name = name)
+  } else {
+    check_vector(x, ptype = 0, size = 1:2, name = name)
+    if (length(x) == 1) x <- c(x, x)
+    names(x) <- c("lower", "upper")
+  }
+
   attr(x, "close_left") <- i == 1 ||
     identical(closure, "left")
   attr(x, "close_right") <- i == n_bins - 1 ||

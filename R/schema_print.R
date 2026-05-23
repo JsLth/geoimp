@@ -4,7 +4,7 @@ format.ssu_schema <- function(x, ...) {
   type_fmt <- switch(
     type,
     fixed = "fixed thresholds",
-    ideal = "ideal thresholds",
+    ideal = "ideal benchmarks",
     fuzzy = "fuzzy thresholds",
     relative = "relative thresholds"
   )

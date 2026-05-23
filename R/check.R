@@ -18,11 +18,14 @@ check_vector <- function(x,
                          null = FALSE,
                          name = deparse(substitute(x))) {
   if (is.null(x) && null) return()
-  cond <- is.atomic(x) && identical(mode(x), mode(ptype))
-  if (!is.null(ptype) && !cond) {
-    geoimp_abort(
-      "`{name}` must be an atomic vector of type {mode(ptype)}, not {mode(x)}."
-    )
+  if (!is.null(ptype)) {
+    ptypes <- if (is.list(ptype)) ptype else list(ptype)
+    valid_modes <- unique(vapply(ptypes, mode, character(1)))
+    cond <- is.atomic(x) && mode(x) %in% valid_modes
+    if (!cond) {
+      mode_str <- paste(valid_modes, collapse = " or ")
+      geoimp_abort("`{name}` must be an atomic vector of type {mode_str}, not {mode(x)}.")
+    }
   }
 
   cond <- !any(is.na(x))

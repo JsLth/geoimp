@@ -25,6 +25,17 @@ format_threshold_fixed <- function(field, max_nc, ...) {
   cur_nc <- nchar(name) - 1
   max_nc <- max_nc %||% (cur_nc + 1)
   ws <- strrep(" ", max_nc - cur_nc)
+
+  if (is.character(field)) {
+    call <- cli::style_bold(cli::col_red(dQuote(field, q = FALSE)))
+    return(sprintf("%s%s= %s", cli::style_italic(name), ws, call))
+  }
+
+  if (field["lower"] == field["upper"]) {
+    call <- cli::style_bold(cli::col_red(field["lower"]))
+    return(sprintf("%s%s= %s", cli::style_italic(name), ws, call))
+  }
+
   call <- cli::style_bold(sprintf(
     "%s%s%s",
     ifelse(isTRUE(attr(field, "close_left")), "[", "("),
