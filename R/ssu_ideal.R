@@ -22,45 +22,43 @@ ssu_ideal <- function(weights,
 }
 
 
+apply_ideal_surface <- function(weights, group, schema) {
+  params <- schema[[group]]
+  extra_args <- attr(schema, "args")
+  kernel_fn  <- extra_args$kernel
+  dist_scale <- extra_args$dist_scale
+
+  if (is_spatial_raster(weights)) {
+    distances <- abs_diff(params[["ideal"]], weights, scale = dist_scale)
+    weights[] <- kernel_fn(distances[], params[["decay"]])
+    weights[weights < 1e-10] <- NA
+  } else {
+    distances <- abs_diff(params[["ideal"]], weights[[1]], scale = dist_scale)
+    weights[[1]] <- kernel_fn(distances, params[["decay"]])
+    weights <- weights[weights[[1]] >= 1e-10, ]
+  }
+
+  weights
+}
+
+
 ssu_ideal_single <- function(group,
                              size,
                              weights,
                              schema,
                              ...) {
-  ideal <- as.vector(schema[[group]])
-  extra_args <- attr(schema, "args")
-  kernel_fn <- extra_args$kernel
-  dist_scale <- extra_args$dist_scale
+  weights <- apply_ideal_surface(weights, group, schema)
 
   if (is_spatial_raster(weights)) {
-    distances <- abs_diff(ideal, weights, scale = dist_scale)
-    weights[] <- kernel_fn(distances[])
-    weights[weights < 1e-10] <- NA
     check_weights_overflow(weights, size, ...)
     check_zero_weight(weights[])
     check_weight_concentration(weights[])
-
-    samp <- wt_sample_raster(
-      weights,
-      size = size,
-      do_weight = TRUE,
-      ...
-    )
+    samp <- wt_sample_raster(weights, size = size, do_weight = TRUE, ...)
   } else {
-    weight_vals <- weights[[1]]
-    distances <- abs_diff(ideal, weight_vals, scale = dist_scale)
-    weights <- kernel_fn(distances)
-    weights <- weights[weights[[1]] >= 1e-10, ]
     check_weights_overflow(weights, size, ...)
     check_zero_weight(weights)
     check_weight_concentration(weights)
-
-    samp <- wt_sample_vector(
-      weights,
-      size = size,
-      do_weight = TRUE,
-      ...
-    )
+    samp <- wt_sample_vector(weights, size = size, do_weight = TRUE, ...)
   }
 
   crop_sample(samp, size)

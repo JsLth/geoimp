@@ -121,10 +121,17 @@ wt_strata.sfc <- function(x,
                           smooth = FALSE,
                           smooth_opts = list(fun = "mean"),
                           progress = TRUE) {
-  check_class(weights, c(vector_obj(), raster_obj()))
-  check_length(ssu, length(x), null = TRUE)
-  check_named(schema, null = TRUE)
   check_flag(smooth)
+  multi_weights <- is.list(weights)
+
+  if (multi_weights) {
+    if (is.null(names(weights))) {
+      geoimp_abort("`weights` must be a named list when passing multiple weight datasets.")
+    }
+    lapply(weights, check_class, c(vector_obj(), raster_obj()))
+  } else {
+    check_class(weights, c(vector_obj(), raster_obj()))
+  }
 
   if (!is.null(psu)) {
     check_class(psu, vector_obj())
@@ -139,19 +146,66 @@ wt_strata.sfc <- function(x,
       "Schemas are used to map values in `ssu` to the weights raster.",
       "Create one by running `ssu_schema()`!"
     )
+  }
+
+  if (!is.null(ssu) && multi_weights) {
+    # Multiple-weights mode: ssu must be a data frame, schema a named list
+    if (!is.data.frame(ssu)) {
+      geoimp_abort(
+        "When `weights` is a list, `ssu` must be a data frame with one column per weights entry.",
+        "i" = "Column names must match `names(weights)`."
+      )
+    }
+    if (nrow(ssu) != length(x)) {
+      geoimp_abort("`ssu` must have the same number of rows as `x`.")
+    }
+    if (!all(names(weights) %in% names(ssu))) {
+      geoimp_abort(
+        "Not all `names(weights)` are present as columns in `ssu`.",
+        "i" = "Each weight dataset needs a corresponding column in `ssu`."
+      )
+    }
+    if (!is.list(schema) || !all(vapply(schema, inherits, logical(1), "ssu_schema"))) {
+      geoimp_abort(
+        "When `weights` is a list, `schema` must be a named list of SSU schemas.",
+        "i" = "Create each schema with `ssu_schema()` and collect them in a named list."
+      )
+    }
+    if (!setequal(names(weights), names(schema))) {
+      geoimp_abort("`names(weights)` and `names(schema)` must match.")
+    }
+    for (nm in names(weights)) {
+      ssu_col <- ssu[[nm]]
+      if (!all(ssu_col %in% names(schema[[nm]]))) {
+        geoimp_abort(
+          sprintf("Not all values of `ssu[[\"%s\"]]` are present in `schema[[\"%s\"]]`.", nm, nm)
+        )
+      }
+    }
+    # Align ssu columns to weights order
+    ssu <- ssu[names(weights)]
+
   } else if (!is.null(ssu)) {
+    # Single-weight mode
+    check_length(ssu, length(x), null = TRUE)
+    check_named(schema, null = TRUE)
     check_class(schema, "ssu_schema")
+    if (!all(ssu %in% names(schema))) {
+      geoimp_abort(
+        "Not all values of `ssu` are present in the schema.",
+        "`wt_strata` does not know how to handle the undefined values in `ssu`.",
+        "Make sure to include all values in `ssu` in your SSU schema."
+      )
+    }
   }
 
-  if (!is.null(ssu) && !all(ssu %in% names(schema))) {
-    geoimp_abort(
-      "Not all values of `ssu` are present in the schema.",
-      "`wt_strata` does not know how to handle the undefined values in `ssu`.",
-      "Make sure to include all values in `ssu` in your SSU schema."
-    )
-  }
-
-  if (is_spatial_vector(weights)) {
+  if (multi_weights) {
+    weights <- lapply(weights, function(w) {
+      if (is_spatial_vector(w)) check_geometry_type(w, polygons())
+      else discard_excess_layers(w)
+      w
+    })
+  } else if (is_spatial_vector(weights)) {
     check_geometry_type(weights, polygons())
   } else {
     weights <- discard_excess_layers(weights)
@@ -190,8 +244,11 @@ wt_strata.sfc <- function(x,
     }
   }
 
-  if (isTRUE(smooth) && is_spatial_raster(weights)) {
-    weights <- do.call(terra::focal, c(list(x = weights), smooth_opts))
+  if (isTRUE(smooth)) {
+    apply_focal <- function(w) {
+      if (is_spatial_raster(w)) do.call(terra::focal, c(list(x = w), smooth_opts)) else w
+    }
+    weights <- if (multi_weights) lapply(weights, apply_focal) else apply_focal(weights)
   }
 
   # rid: row id (identifier of `x`)
@@ -206,7 +263,7 @@ wt_strata.sfc <- function(x,
   } else {
     psu <- psu[sort(unique(gid))]
     psu <- split(psu, seq_along(psu))
-    ssu <- split(ssu, gid)
+    ssu <- if (multi_weights) split(ssu, gid) else split(ssu, gid)
   }
 
   grouped_rid <- split(ids %||% rid, gid)
@@ -221,5 +278,6 @@ wt_strata.sfc <- function(x,
     ...
   )
 
-  do.call(c, imp)[match(rid, unlist(grouped_rid))]
+  imp <- do.call(c, imp)[match(rid, unlist(grouped_rid))]
+  sf::st_transform(imp, sf::st_crs(x))
 }

@@ -39,51 +39,70 @@ ssu_fixed <- function(weights, ssu, schema, reuse_weights = TRUE, ...) {
 }
 
 
-ssu_fixed_single <- function(group,
-                             size,
-                             weights,
-                             schema,
-                             reuse_weights = TRUE,
-                             ...) {
+apply_fixed_surface <- function(weights, group, schema, reuse_weights = TRUE) {
   threshold <- schema[[group]]
   extra_args <- attr(schema, "args")
-  adj_threshold <- extra_args$adj_threshold
-  void_threshold <- extra_args$void_threshold
 
-  if (adj_threshold) {
+  if (extra_args$adj_threshold) {
     threshold <- threshold_adjust(
       weights,
       threshold = threshold,
       schema = schema,
-      void_threshold = void_threshold
+      void_threshold = extra_args$void_threshold
     )
   } else if (!ssu_populated(weights, threshold)) {
     abort_schema_failure()
   }
 
   if (is_spatial_raster(weights)) {
-    within_threshold <- between(
-      weights,
-      threshold[1],
-      threshold[2],
-      close_lower = attr(threshold, "close_left"),
-      close_upper = attr(threshold, "close_right")
-    )
+    within_threshold <- if (is.character(threshold)) {
+      weights == threshold
+    } else {
+      between(
+        weights,
+        threshold[1],
+        threshold[2],
+        close_lower = attr(threshold, "close_left"),
+        close_upper = attr(threshold, "close_right")
+      )
+    }
+    if (!reuse_weights) weights[] <- 1
     weights[!within_threshold] <- NA
+  } else {
+    weights <- if (is.character(threshold)) {
+      weights[weights[[1]] == threshold, ]
+    } else {
+      weights[between(weights[[1]], threshold[1], threshold[2])]
+    }
+    if (!reuse_weights) weights[[1]] <- 1
+  }
+
+  weights
+}
+
+
+ssu_fixed_single <- function(group,
+                             size,
+                             weights,
+                             schema,
+                             reuse_weights = TRUE,
+                             ...) {
+  weights <- apply_fixed_surface(weights, group, schema, reuse_weights)
+
+  if (is_spatial_raster(weights)) {
     check_weights_overflow(weights, size, ...)
     samp <- wt_sample_raster(
       weights,
       size = size,
-      do_weight = reuse_weights,
+      do_weight = TRUE,
       ...
     )
   } else {
-    weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
     check_weights_overflow(weights, size, ...)
     samp <- wt_sample_vector(
       weights,
       size = size,
-      do_weight = reuse_weights,
+      do_weight = TRUE,
       ...
     )
   }
@@ -152,7 +171,11 @@ threshold_adjust <- function(weights, threshold, schema, void_threshold) {
 
 
 ssu_match <- function(weights, range) {
-  weights[between(weights, range[1], range[2])]
+  if (is.character(range)) {
+    weights[weights == range]
+  } else {
+    weights[between(weights, range[1], range[2])]
+  }
 }
 
 
