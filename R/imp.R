@@ -31,12 +31,6 @@ imp_incomplete <- function() {
 # doi: 10.1016/j.sste.2013.04.005
 
 
-#' Geoimpute inaccurate spatial information
-#'
-#' @description
-#' Perform geoimputation or 'unmasking' for spatial datasets that are masked,
-#' e.g. through offsetting, shifting or jittering.
-#'
 imp_inaccurate <- function() {
 
 }
@@ -46,24 +40,11 @@ imp_inaccurate <- function() {
 # doi: 10.1016/j.mex.2023.102090
 
 
-#' Geoimpute inaccurate spatial information
-#'
-#' @description
-#' Perform geoimputation for spatially aggregated spatial datasets, typically
-#' results from a geocoding approach.
-#'
 imp_aggregated <- function() {
 
 }
 
 
-
-#' Put geographic masks over precise spatial information
-#'
-#' @description
-#' Perform geographic masking on spatially accurate locations, typically in
-#' order to maintain data privacy.
-#'
 imp_geomask <- function() {
 
 }
