@@ -1,0 +1,71 @@
+url: https://jslth.github.io/geoimp/
+pkwurl: ~
+template:
+  bootstrap: 5
+  bootswatch: litera
+  math-rendering: mathjax
+  bslib:
+    base_font: {google: "Roboto"}
+    heading_font: {google: "Roboto Slab"}
+    code_font: {google: "JetBrains Mono"}
+    link-color: "#0054AD"
+
+navbar:
+  title: "geoimp"
+  left:
+    - text: Overview
+      icon: fa-home
+      href: index.html
+    - text: Vignettes
+      icon: fa-book
+      menu:
+        - text: "Introduction to geoimputation"
+          href: articles/introduction.html
+        - text: "Multiple geoimuptation"
+          href: articles/geoimp-mi.html
+        - text: "Composite geoimputation"
+          href: articles/multiple_weights.Rmd
+    - text: "Reference"
+      icon: fa-search
+      href: reference/index.html
+
+reference:
+  - title: Main functions
+    contents:
+      - wt_strata
+      - wt_sample
+      - wt_centroid
+
+  - title: Schemas
+    contents:
+      - ssu_schema
+      - proto_schema
+
+  - title: Data
+    contents:
+      - dummy_data
+      - ghsl_data
+      - wp_data
+      - wp_categories
+      - wp_projects
+      - wp_datasets
+      - wp_meta
+
+  - title: Kernel functions
+    contents:
+      - kernel_bisquare
+      - kernel_tricube
+      - kernel_epanechnikov
+      - kernel_triangular
+      - kernel_boxcar
+
+  - title: Helper functions
+    contents:
+      - with_progress
+
+  - title: Internal functions
+    contents:
+      - ssu_fixed
+      - ssu_fuzzy
+      - ssu_ideal
+      - ssu_relative
