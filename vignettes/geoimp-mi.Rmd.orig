@@ -1,0 +1,385 @@
+---
+title: "Multiple geoimputation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Multiple geoimputation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<style>
+    img {
+        border: none;
+    }
+</style>
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  out.width = "100%",
+  fig.path = "man/figures/geoimp-mi-",
+  fig.cap = "",
+  cache = FALSE,
+  out.width = "100%",
+  warning = FALSE,
+  message = FALSE,
+  dev = "ragg_png",
+  dpi = 300
+)
+
+knitr::knit_hooks$set(crop = knitr::hook_pdfcrop)
+```
+
+Geoimputation assigns respondents a location within their primary sampling
+unit based on auxiliary spatial data. Like any imputation, this process
+is stochastic: a different run produces different locations. **Multiple
+geoimputation** treats this uncertainty the same way multiple imputation
+treats missing data — by running the process $m$ times, fitting the
+analysis model on each imputed dataset, and pooling the results using
+Rubin's rules. The pooled estimates correctly reflect both the sampling
+variability of the analysis model and the uncertainty introduced by the
+unknown within-PSU location.
+
+This vignette demonstrates the workflow using data from the German
+Longitudinal Election Study (GLES), a population density grid for Hesse,
+and federal electoral districts as primary sampling units.
+
+```{r setup}
+library(geoimp)
+library(terra)
+library(tidyverse)
+library(sf)
+
+# Packages for multiple imputation
+library(mice)
+library(broom)
+```
+
+<details><summary>Retrieve population grid</summary>
+```{r popgrid}
+library(ffm)
+library(z22)
+
+hesse <- bkg_admin(scale = "1000", level = "lan", gen == "Hessen")
+popgrid <- z22_data("population", as = "raster")
+popgrid <- crop(popgrid, hesse, mask = TRUE)
+```
+</details>
+
+```{r popgrid-print}
+popgrid
+```
+
+
+<details><summary>Retrieve electoral districts</summary>
+```{r elecdist}
+library(httr2)
+
+req <- request("https://service.bundeswahlleiterin.de/") |>
+  req_url_path("gis", "cgi-bin", "mapserv") |>
+  req_url_query(
+    map = "/home/fgs/gis/gisdocs/wahlkreise/wahlkreise2021wfs.map",
+    service = "wfs",
+    version = "1.0.0",
+    request = "GetFeature",
+    typename = "wahlkreise"
+  )
+
+elec_districts <- read_sf(req$url) |>
+  filter(LAND_NAME == "Hessen") |>
+  select(wkr = WKR_NAME, geometry = msGeometry) |>
+  st_transform(3035) |>
+  mutate(
+    wkr = gsub("\u00df", "ss", wkr),
+    wkr = gsub("\u2013", "-", wkr)
+  )
+```
+</details>
+
+```{r elecdist-print}
+elec_districts
+```
+
+
+<details><summary>Retrieve GLES survey data</summary>
+```{r gles}
+library(rgesis)
+library(haven)
+
+# Run authentication before downloading from GESIS data archive
+# gesis_auth()
+
+gles_cum <- gesis_get(paste0("ZA", 7709:7716)) |>
+  lapply(function(record) {
+    read_sav(gesis_data(
+      record,
+      download_purpose = "scientific_research",
+      select = c("\\.sav", "main")
+    )) |>
+      select(starts_with("elecdist"), t1056, t40, t70)
+  }) |>
+  bind_rows()
+
+gles_clean <- gles_cum |>
+  select(
+    starts_with("elecdist"),
+    place_type = t1056,
+    income = t70
+  ) |>
+  mutate(across(everything(), ~recode_values(
+    .x,
+    c(-99, -98, -94, -71, -72, -93) ~ NA,
+    default = .x
+  ))) |>
+  mutate(across(everything(), as_factor)) |>
+  mutate(
+    place_type = fct_recode(
+      place_type,
+      "Large city" = "Grossstadt",
+      "City/Suburb" = "Rand oder Vorort einer Grossstadt",
+      "Town" = "Mittel- oder Kleinstadt",
+      "Village" = "Laendliches Dorf",
+      "Homestead" = "Einzelgehoeft oder alleinstehendes Haus auf dem Land"
+    ),
+
+    # translate income to english
+    income = fct_relabel(
+      income, ~gsub("bis", "to", .) |>
+        gsub("unter", "<", x = _) |>
+        gsub("Euro", "\u20ac", x = _)
+      ) |>
+      fct_recode(">= 10000 €" = "10000 € und mehr")
+  ) %>%
+
+  # merge different electoral district columns
+  mutate(wkr = coalesce(!!!select(., starts_with("elecdist")))) %>%
+  mutate(across(starts_with("elecdist"), ~NULL)) %>%
+  drop_na() %>%
+
+  # add geometries and drop all respondents outside of Hesse
+  left_join(elec_districts, by = "wkr") |>
+  filter(!st_is_empty(geometry))
+
+gles <- sf::st_centroid(st_as_sf(gles_clean), of_largest_polygon = TRUE)
+```
+</details>
+
+```{r gles-print}
+gles
+```
+
+Together the data looks as follows. The georeferenced points are at the
+centroid of their municipality.
+
+<details><summary>Code for dataset map</summary>
+```{r eval=FALSE}
+popgrid_df <- as.data.frame(popgrid, xy = TRUE)
+
+ggplot() +
+  geom_tile(data = popgrid_df, aes(x, y, fill = cat_0), color = NA) +
+  geom_sf(data = elec_districts, fill = NA) +
+  geom_sf(data = gles) +
+  coord_sf(crs = 3035) +
+  scale_color_continuous(labels = \(x) levels(gles$income)[round(x)]) +
+  scale_fill_gradientn(
+    colors = c(
+      "#FFFFFF", "#FFBA5A", "#5A0400"
+    ),
+    transform = scales::transform_boxcox(0.5)
+  ) +
+  labs(x = NULL, y = NULL, fill = "Population") +
+  theme_void()
+```
+</details>
+
+```{r gles-plot, echo=FALSE}
+popgrid_df <- as.data.frame(popgrid, xy = TRUE)
+
+ggplot() +
+  geom_tile(data = popgrid_df, aes(x, y, fill = cat_0), color = NA) +
+  geom_sf(data = elec_districts, fill = NA) +
+  geom_sf(data = gles) +
+  coord_sf(crs = 3035) +
+  scale_color_continuous(labels = \(x) levels(gles$income)[round(x)]) +
+  scale_fill_gradientn(
+    colors = c(
+      "#FFFFFF", "#FFBA5A", "#5A0400"
+    ),
+    transform = scales::transform_boxcox(0.5)
+  ) +
+  labs(x = NULL, y = NULL, fill = "Population") +
+  theme_void()
+```
+
+## Multiple geoimputation
+
+Each respondent reported their settlement type (homestead, village, town,
+city/suburb, or large city). We define a fixed schema that maps each
+settlement type to a population density range, so that geoimputation places
+respondents in cells consistent with their self-report. Running `wt_strata()`
+50 times produces 50 datasets, each with a different draw of plausible
+locations.
+
+```{r wt_strata}
+schema_fixed <- ssu_schema(
+  Homestead = c(0, 20),
+  Village = c(20, 500),
+  Town = c(500, 1000),
+  `City/Suburb` = c(1000, 2000),
+  `Large city` = c(2000, Inf)
+)
+
+set.seed(123)
+imp_mi <- lapply(1:50, function(i) {
+  wt_strata(
+    gles,
+    weights = popgrid,
+    psu = elec_districts,
+    ssu = gles$place_type,
+    schema = schema_fixed,
+    replace = TRUE,
+    method = "random"
+  )
+})
+```
+
+The following map depicts the first of these geoimputed datasets. We computed
+49 more of these datasets with different randomizations. None of these datasets
+represents the "truth", but each of them are possible scenarios that
+multiple imputation can pool to a more robust solution.
+
+<details><summary>Code for geoimputed map</summary>
+```{r eval=FALSE}
+ggplot() +
+  geom_tile(data = popgrid_df, aes(x, y, fill = cat_0), color = NA) +
+  geom_sf(data = elec_districts, fill = NA) +
+  geom_sf(data = imp_mi[[1]], aes(color = as.numeric(income))) +
+  coord_sf(crs = 3035) +
+  scale_color_viridis_c(
+    labels = \(x) levels(gles$income)[round(x)],
+    option = "G"
+) +
+  scale_fill_gradientn(
+    colors = c(
+      "#FFFFFF", "#FFBA5A", "#5A0400"
+    ),
+    transform = scales::transform_boxcox(0.5)
+  ) +
+  labs(x = NULL, y = NULL, fill = "Population", color = "Income") +
+  theme_void() +
+  theme(legend.spacing.y = unit(0.8, "cm"))
+```
+</details>
+
+```{r geoimp-plot, echo=FALSE}
+ggplot() +
+  geom_tile(data = popgrid_df, aes(x, y, fill = cat_0), color = NA) +
+  geom_sf(data = elec_districts, fill = NA) +
+  geom_sf(data = imp_mi[[1]], aes(color = as.numeric(income))) +
+  coord_sf(crs = 3035) +
+  scale_color_viridis_c(
+    labels = \(x) levels(gles$income)[round(x)],
+    option = "G"
+) +
+  scale_fill_gradientn(
+    colors = c(
+      "#FFFFFF", "#FFBA5A", "#5A0400"
+    ),
+    transform = scales::transform_boxcox(0.5)
+  ) +
+  labs(x = NULL, y = NULL, fill = "Population", color = "Income") +
+  theme_void() +
+  theme(legend.spacing.y = unit(0.8, "cm"))
+```
+
+## Analysis: does local rent predict income?
+
+As an illustration, we estimate the association between the average rent
+in a respondent's neighbourhood and their individual income. The key
+question is how the spatial resolution of "neighbourhood" affects the
+estimate. We compare three approaches:
+
+- **Centroid**: all respondents are placed at their electoral district
+  centroid; rent is averaged to the district level. This is the standard
+  approach when individual locations are unknown.
+- **Single geoimputation**: respondents are placed at one imputed
+  location; rent is taken from the nearest grid cell. Finer spatial
+  resolution, but location uncertainty is ignored.
+- **Multiple geoimputation**: 50 imputed locations per respondent;
+  rent is extracted at each, and results are pooled with Rubin's rules.
+  Finer resolution *and* honest uncertainty propagation.
+
+```{r rent}
+rent <- z22_data("rent_avg", as = "sf") |>
+  rename(rent = cat_0)
+
+rent_agg <- aggregate(rent, elec_districts, FUN = mean, join = st_contains) |>
+  st_join(elec_districts, join = st_equals) |>
+  st_drop_geometry()
+modgles <- gles
+modgles <- left_join(modgles, rent_agg, by = "wkr")
+modgles$income <- as.numeric(modgles$income)
+```
+
+The centroid baseline uses district-averaged rent and ignores within-district
+spatial variation.
+
+```{r lm-agg}
+res_agg <- tidy(lm(income ~ rent, data = modgles), conf.int = TRUE)
+res_agg
+```
+
+As a naive alternative, a single geoimputed dataset is used. Rent is joined
+to each imputed point via the nearest grid cell.
+
+```{r lm-simple}
+simple_imp <- imp_mi[[1]]
+simple_imp <- st_join(simple_imp, rent, join = st_nearest_feature)
+res_simple <- tidy(lm(as.numeric(income) ~ rent, data = simple_imp), conf.int = TRUE)
+res_simple
+```
+For multiple geoimputation, we repeat the rent join and model fit for all 50
+imputations and pool the results. The `mice` package handles the pooling via
+`pool()` and `summary()`.
+
+```{r lm-geoimp}
+mira <- as.mira(lapply(imp_mi, function(imp) {
+  imp$income <- as.numeric(imp$income)
+  imp <- st_join(imp, rent, join = st_nearest_feature)
+  lm(income ~ rent, data = st_drop_geometry(imp))
+}))
+mipo <- pool(mira)
+res_mi <- summary(mipo, conf.int = TRUE)
+res_mi
+```
+
+The coefficient plot shows the rent coefficient under each approach. The multiple
+geoimputation estimate accounts for both sampling uncertainty and location
+uncertainty. Its confidence interval is typically wider than the single
+imputation estimate but reflects what the data actually support. Consistent
+with Arbia's law of geography, the aggregated estimate has a higher coefficient
+than the geoimputed and hence noisier approach. Additionally, the simple
+geoimputation seems to slightly underestimate the relationship.
+
+```{r models-plot}
+res_comb <- bind_rows(
+  `Centroid` = res_agg,
+  `Geoimputed` = res_simple,
+  `Multiply geoimputed` = res_mi,
+  .id = "method"
+) |>
+  filter(term == "rent")
+
+ggplot(res_comb) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_pointrange(aes(
+    x = estimate,
+    y = method,
+    xmin = conf.low,
+    xmax = conf.high
+  )) +
+  scale_y_discrete(breaks = c("Multiply geoimputed", "Geoimputed", "Centroid")) +
+  theme_classic()
+```
+
