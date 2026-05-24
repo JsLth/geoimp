@@ -238,12 +238,12 @@ wt_sample_vector <- function(x,
                              ...) {
   weights <- if (do_weight) {
     val <- sf::st_drop_geometry(as.data.frame(x))[[1]]
-    amp_normalize(val, power)
+    normalize(val) ^ power
   }
 
   if (area_weight != 0) {
     area_weights <- as.vector(sf::st_area(x))
-    area_weights <- amp_normalize(area_weights, area_weight)
+    area_weights <- normalize(area_weights) ^ area_weight
     if (do_weight && power != 0) {
       weights <- weights * area_weights
     } else {

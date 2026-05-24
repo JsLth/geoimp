@@ -164,10 +164,7 @@ case_switch <- function(..., .default = NULL) {
 
 
 normalize <- function(x) {
+  x <- abs(x)
   x / max(x, na.rm = TRUE)
 }
 
-
-amp_normalize <- function(x, power) {
-  normalize(normalize(x) ^ power)
-}
