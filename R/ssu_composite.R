@@ -2,11 +2,16 @@
 #
 # Applies one schema per weights raster, combines the resulting surfaces via
 # element-wise product (AND logic), and samples once from the joint surface.
-ssu_composite <- function(weights_list, ssu_df, schema_list, reuse_weights = TRUE, ...) {
+ssu_composite <- function(weights,
+                          ssu,
+                          schema,
+                          reuse_weights = TRUE,
+                          warn_union = TRUE,
+                          ...) {
   # Group observations by their unique SSU combination across all weights.
   # Use interaction() to produce a factor of unique tuples; the separator
   # "\001" (ASCII SOH) is safe to use since it cannot appear in SSU labels.
-  ssu_key <- as.character(interaction(ssu_df, sep = "\001"))
+  ssu_key <- as.character(interaction(ssu, sep = "\001"))
   n <- table(ssu_key)
   n <- n[n > 0]
 
@@ -14,10 +19,10 @@ ssu_composite <- function(weights_list, ssu_df, schema_list, reuse_weights = TRU
 
   .map(
     ssu_composite_single,
-    dots = list(ssu_values = ssu_combos, size = as.integer(n)),
+    dots = list(ssu = ssu_combos, size = as.integer(n)),
     MoreArgs = list(
-      weights_list = weights_list,
-      schema_list  = schema_list,
+      weights = weights,
+      schema  = schema,
       reuse_weights = reuse_weights,
       ...
     )
@@ -25,26 +30,42 @@ ssu_composite <- function(weights_list, ssu_df, schema_list, reuse_weights = TRU
 }
 
 
-ssu_composite_single <- function(ssu_values,
+ssu_composite_single <- function(ssu,
                                  size,
-                                 weights_list,
-                                 schema_list,
+                                 weights,
+                                 schema,
                                  reuse_weights = TRUE,
+                                 warn_union = TRUE,
                                  ...) {
-  names(ssu_values) <- names(schema_list)
+  names(ssu) <- names(schema)
 
   # Compute one weight surface per (raster, schema, ssu_value) triple
   surfaces <- mapply(
     apply_schema_surface,
-    weights = weights_list,
-    group   = as.list(ssu_values),
-    schema  = schema_list,
+    weights = weights,
+    group   = as.list(ssu),
+    schema  = schema,
     MoreArgs = list(reuse_weights = reuse_weights),
     SIMPLIFY = FALSE
   )
 
   # AND logic: element-wise product. NA in any surface propagates to combined.
   combined <- combine_surfaces(surfaces)
+
+  # If no cells survive the intersection (non-overlapping eligible regions),
+  # fall back to the union
+  if (terra::global(combined, "notNA")[[1]] == 0 && isTRUE(warn_union)) {
+    geoimp_warn(
+      c(
+        "!" = "Composite weight surfaces do not overlap for at least one SSU combination.",
+        "i" = "Falling back to the union of individual surfaces."
+      ),
+      freq = 1,
+      freq_id = "composite_union"
+    )
+
+    combined <- combine_surfaces_union(surfaces)
+  }
 
   check_weights_overflow(combined, size, ...)
   samp <- wt_sample_raster(combined, size = size, do_weight = TRUE, ...)
@@ -54,6 +75,11 @@ ssu_composite_single <- function(ssu_values,
 
 combine_surfaces <- function(surfaces) {
   Reduce(`*`, surfaces)
+}
+
+
+combine_surfaces_union <- function(surfaces) {
+  terra::app(terra::rast(surfaces), fun = max, na.rm = TRUE)
 }
 
 
