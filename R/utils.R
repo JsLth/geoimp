@@ -32,52 +32,6 @@ loadable <- function(x) {
 }
 
 
-geoimp_abort <- function(msg,
-                         extra = NULL,
-                         ...,
-                         .class = NULL,
-                         .call = sys.call(1),
-                         .env = parent.frame()) {
-  msg <- c("!" = msg)
-
-  if (!is.null(extra)) {
-    msg <- c(msg, "i" = extra)
-  }
-
-  if (...length()) {
-    dots <- c(...)
-    if (is.null(...names())) {
-      names(dots) <- rep("*", ...length())
-    }
-    msg <- c(msg, dots)
-  }
-
-  cli::cli_abort(msg, call = .call, .envir = .env, class = .class)
-}
-
-
-abort <- function(msg, .class = NULL, .call = sys.call(1), .env = parent.frame()) {
-  if (identical(.env, globalenv())) {
-    .call <- NULL
-  }
-
-  cnd <- errorCondition(msg, call = .call, class = .class)
-  signalCondition(cnd)
-
-  if (is.null(.call)) {
-    msg <- sprintf("Error:\n%s", msg)
-  } else {
-    msg <- sprintf("Error in %s:\n%s", deparse(.call), msg)
-  }
-
-  cat(msg, "\n", file = stderr())
-  old_opts <- options(show.error.messages = FALSE)
-  on.exit(options(old_opts))
-  msg <- NULL
-  stop(msg)
-}
-
-
 commas <- function(x, last = "and") {
   if (length(x) <= 1) {
     return(x)
@@ -105,6 +59,11 @@ download <- function(url, path) {
 
 to_title <- function(x) {
   gsub("\\b([[:alpha:]])([[:alpha:]]+)", "\\U\\1\\L\\2", x, perl = TRUE)
+}
+
+
+string_to_hex <- function(text) {
+  paste(charToRaw(text), collapse = "")
 }
 
 
