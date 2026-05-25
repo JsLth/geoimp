@@ -11,6 +11,7 @@
 #'  \item{\code{areas}: One or two (depending on \code{n_poly}) polygons of
 #'  class \code{sfc} that symbolize administrative areas.}
 #'  \item{\code{pop}: A fake population raster of class \code{SpatRaster}.}
+#'  \item{\code{income}: A fake income raster of class \code{SpatRaster}.}
 #' }
 #'
 #' All datasets have a local CRS with coordinates ranging from 0 to 4.
@@ -22,9 +23,10 @@
 dummy_data <- function(res = 1, n_poly = 2) {
   local_crs <- "+proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs"
   pop <- dummy_pop(res = res, crs = local_crs)
+  income <- dummy_income(res = res, crs = local_crs)
   points <- dummy_points(crs = local_crs)
   areas <- dummy_poly(n_poly = n_poly, crs = local_crs)
-  list(survey = points, areas = areas, pop = pop)
+  list(survey = points, areas = areas, pop = pop, income = income)
 }
 
 
@@ -48,6 +50,21 @@ dummy_pop <- function(res = 1, crs = "") {
   }
 
   pop
+}
+
+
+dummy_income <- function(res = 1, crs = "") {
+  pop <- dummy_pop(res = res, crs = crs)
+  inc <- (55000 - 0.022 * (pop - 1000) ^ 2) / 12
+  # noise <- rnorm(terra::ncell(inc), mean = 0, sd = 4000)
+  noise <- c(
+    2165, 2738, 3379, -911, -189, -4341, -2797, 1290,
+    -2087, 2383, -6502, 1595, 4772, -4252, -4460, 1199,
+    -5800, -4319, -1502, -357, -781, 5633, 2687, 993, -869
+  ) / 12
+  inc_values <- inc[] + noise
+  #inc[] <- pmax(inc_values, 500)
+  inc
 }
 
 
