@@ -18,6 +18,7 @@ point data and two attribute columns on place types and income.}
 \item{\code{areas}: One or two (depending on \code{n_poly}) polygons of
 class \code{sfc} that symbolize administrative areas.}
 \item{\code{pop}: A fake population raster of class \code{SpatRaster}.}
+\item{\code{income}: A fake income raster of class \code{SpatRaster}.}
 }
 
 All datasets have a local CRS with coordinates ranging from 0 to 4.

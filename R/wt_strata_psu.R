@@ -4,6 +4,7 @@ wt_strata_psu <- function(psu,
                           weights,
                           schema = NULL,
                           reuse_weights = TRUE,
+                          warn_union = TRUE,
                           ...) {
   multi_weights <- is.list(weights)
 
@@ -14,17 +15,25 @@ wt_strata_psu <- function(psu,
   }
 
   if (is.null(ssu)) {
-    # Single-stage: for multiple weights, combine raw surfaces first
+    # Single-stage
     combined <- if (multi_weights) combine_surfaces(weights) else weights
     wt_sample(combined, size = 1, ...)
   } else if (multi_weights) {
-    # Two-stage composite: group by the full SSU combination tuple
+    # Two-stage composite
+    ssu <- sf::st_drop_geometry(ssu)
     ssu_key <- as.character(interaction(ssu, sep = "\001"))
     sid <- unlist(split(gid, ssu_key))
-    res <- ssu_composite(weights, ssu, schema, reuse_weights = reuse_weights, ...)
+    res <- ssu_composite(
+      weights,
+      ssu,
+      schema,
+      reuse_weights = reuse_weights,
+      warn_union = warn_union,
+      ...
+    )
     do.call(c, res)[order(sid)]
   } else {
-    # Two-stage single-weight (existing behaviour)
+    # Two-stage single-weight
     sid <- unlist(split(gid, ssu))
     ssu_fun <- switch(
       attr(schema, "type"),

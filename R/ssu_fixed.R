@@ -184,7 +184,7 @@ ssu_populated <- function(weights, range) {
 }
 
 
-check_weights_overflow <- function(weights, size, replace = FALSE, ...) {
+check_weights_overflow <- function(weights, size, replace = TRUE, ...) {
   if (is_spatial_raster(weights)) {
     n <- length(drop_na(terra::values(weights)))
     unit <- "cells"

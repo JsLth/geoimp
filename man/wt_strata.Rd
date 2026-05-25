@@ -22,6 +22,7 @@ wt_strata(x, weights, ...)
   schema = NULL,
   ids = NULL,
   reuse_weights = TRUE,
+  warn_union = TRUE,
   smooth = FALSE,
   smooth_opts = list(fun = "mean"),
   progress = TRUE
@@ -98,6 +99,16 @@ can be superfluous.
 Only relevant if the schema is threshold-based, i.e., the argument is
 silently ignored if the schema is of type ideal.}
 
+\item{warn_union}{When computing composite weights, the geoimputation
+algorithm assumes an AND logic, i.e., it takes the intersection of the
+rasters and samples within it. It can sometimes happen that this
+intersection is empty, because the filtered rasters do not overlap. In this
+case, \code{wt_strata} falls back to an OR logic, that is, it unions the
+weights and samples across all weights. This makes the composite algorithm
+much more permissive but is hard to avoid, especially for larger datasets.
+If \code{warn_union} is \code{TRUE} (default), throws a warning if this
+happens, otherwise unions silently.}
+
 \item{smooth}{If \code{TRUE} and if \code{weights} is an object of class
 \code{SpatRaster}, computes focal statistics of the raster before entering
 grid weighting. Arguments to \code{\link[terra]{focal}} can be provided
@@ -119,4 +130,60 @@ the geometry is updated.
 Samples a single spatial point for each polygon based on an underlying
 spatial weights dataset. An auxiliary vector can be provided to define a
 secondary sampling unit and limit where points may be sampled.
+}
+\section{Composite weights}{
+
+You can provide composite weights instead of single weights by providing
+named lists to \code{weights}, \code{ssu}, and \code{schema}. Whereas
+single weights determine where geoimputation is allowed to sample based
+on a single raster, composite weights are defined through multiple
+combinations of rasters and SSUs. In particular, the geoimputation
+algorithm is only allowed to sample inside the intersection of the provided
+rasters. For example, if a population and an income raster are provided,
+then high-income and rural individuals can only be sampled within
+neighborhoods that exhibit high population and high income.
+
+When providing composite weights, the names of the composite lists act
+as identifiers for the weights. The arguments \code{weights}, \code{ssu} and
+\code{schema} must have matching names. If the combination of raster
+surfaces does not overlap, \code{wt_strata} silently unions the
+surfaces and enables sampling in ALL weights rasters. See \code{warn_union}.
+}
+
+\examples{
+dummy <- dummy_data()
+set.seed(123)
+
+# Single-stage geoimputation
+# Population-weighted sampling within PSUs
+ssg <- wt_strata(dummy$survey, dummy$pop, psu = dummy$areas)
+
+plot(
+  ssg["place_type"],
+  pch = 16,
+  main = "Single-state geoimputation",
+  extent = st_geometry(dummy$areas), # Forces the plot to fit the polygon size
+  reset = FALSE
+)
+plot(dummy$areas, add = TRUE)
+
+Two-stage geoimputation
+Population- and survey-weighted sampling within PSUs
+schema <- proto_schema(dummy$pop, dummy$survey$place_type)
+tsg <- wt_strata(
+  dummy$survey,
+  dummy$pop,
+  psu = dummy$areas,
+  ssu = dummy$survey$place_type,
+  schema = schema
+)
+
+plot(
+  tsg["place_type"],
+  pch = 16,
+  main = "Single-state geoimputation",
+  extent = st_geometry(dummy$areas), # Forces the plot to fit the polygon size
+  reset = FALSE
+)
+plot(dummy$areas, add = TRUE)
 }

@@ -29,10 +29,10 @@ wt_sample(x, size, weights, ...)
 \method{wt_sample}{SpatRaster}(
   x,
   size,
-  power = 1,
   weights = NULL,
-  method = "centroid",
-  replace = FALSE,
+  power = 1,
+  method = "random",
+  replace = TRUE,
   ...
 )
 }

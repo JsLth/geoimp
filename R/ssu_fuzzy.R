@@ -22,12 +22,14 @@ thresholds_from_fuzzy <- function(schema) {
   )
 
   if (is.unsorted(benchmarks)) {
-    cli::cli_warn(
+    geoimp_warn(
       c(
         "!" = "Fuzzy schema benchmarks were reordered due to overlapping distributions.",
         "i" = "This can happen when standard deviations are large relative to differences between group means.",
         "i" = "Consider reducing standard deviations in the fuzzy schema or set `allow_reorder = TRUE`."
-      )
+      ),
+      freq = 1,
+      freq_id = "fuzzy_overlap"
     )
   }
 

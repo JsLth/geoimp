@@ -182,7 +182,7 @@ wt_sample.sf <- function(x,
   }
 
   if (identical(method, "random_cpp") && sf::st_is_longlat(x)) {
-    cli::cli_warn(c(
+    geoimp_warn(c(
       "!" = paste(
         "Samples might be inaccurate when `x` contains long/lat coordinates",
         "and `method` is {.val random_cpp}."
@@ -208,10 +208,10 @@ wt_sample.sf <- function(x,
 #' @rdname wt_sample
 wt_sample.SpatRaster <- function(x,
                                  size,
-                                 power = 1,
                                  weights = NULL,
-                                 method = "centroid",
-                                 replace = FALSE,
+                                 power = 1,
+                                 method = "random",
+                                 replace = TRUE,
                                  ...) {
   x <- discard_excess_layers(x, weights)
   x <- terra::classify(x, cbind(-Inf, 0, NA))
@@ -230,8 +230,8 @@ wt_sample.SpatRaster <- function(x,
 wt_sample_vector <- function(x,
                              size,
                              power = 1,
-                             method = "centroid",
-                             replace = FALSE,
+                             method = "random",
+                             replace = TRUE,
                              area_weight = 0,
                              of_largest_polygon = TRUE,
                              do_weight = TRUE,
@@ -277,8 +277,8 @@ wt_sample_vector <- function(x,
 wt_sample_raster <- function(x,
                              size,
                              power = 1,
-                             method = "centroid",
-                             replace = FALSE,
+                             method = "random",
+                             replace = TRUE,
                              do_weight = TRUE,
                              ...) {
   cells <- as.data.frame(x, cells = FALSE, xy = TRUE)
