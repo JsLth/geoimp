@@ -20,12 +20,30 @@ library(geoimp)
 
 
 ```{r}
-co_pop <- tidycensus::get_decennial(
-    geography = "block group",
-    variables = "P1_001N",
-    state = "CO",
-    year = 2020,
-    geometry = TRUE
+dummy <- dummy_data()
+
+schema_pop <- proto_schema(dummy$pop, dummy$survey$place_type, type = "ideal")
+schema_inc <- ssu_schema(
+  "<=1000" = c(-Inf, 1000),
+  "1001-2000" = c(1001, 2000),
+  "2001-3000" = c(2001, 3000),
+  "3001-4000" = c(3001, 4000),
+  ">4000" = c(4001, Inf),
+  adj_threshold = TRUE
+)
+
+wt_strata(
+  dummy$survey,
+  weights = list(
+    place_type = dummy$pop,
+    income = dummy$income
+  ),
+  psu = dummy$areas,
+  ssu = dummy$survey[c("place_type", "income")],
+  schema = list(
+    place_type = schema_pop,
+    income = schema_inc
+  )
 )
 ```
 

@@ -29,34 +29,6 @@ library(giscoR)
 synth
 ```
 
-
-```{r, eval=FALSE}
-library(photon)
-
-photon <- new_photon(path = tempdir(), country = "Belgium", quiet = TRUE)
-photon$start()
-locs <- st_geometry(geocode(synth$location)) |> st_transform(3035)
-synth <- st_sf(synth, geometry = locs)
-```
-
-```{r eval=TRUE, echo=FALSE}
-coords <- read.csv(system.file("inst/synth_coords.csv", package = "geoimp"))
-locs <- st_geometry(st_sf(coords, coords = c("X", "Y"), crs = 3035)) |> st_transform(3035)
-synth <- st_sf(synth, geometry = locs)
-synth
-```
-
-```{r}
-nrow(st_difference(synth))
-```
-
-
-```{r}
-bel_lau <- giscoR::gisco_get_lau(country = "BE", year = 2021)
-plot(st_geometry(bel_lau))
-plot(st_geometry(synth), pch = 16, cex = 0.5, add = TRUE)
-```
-
 As you can see, most geocoded locations are placed right at the center of the municipalities. In some cases, they are also placed at the border or somewhere else. This happens when the geocoder assigns the municipality name to some place inside the municipality instead of the municipality boundaries. The exact locations will hence vary depending on the geocoder used. In any case, the synth dataset, just as many other survey datasets, can only be *inaccurately geocoded*. 
 
 There are (at least) three reasons why inaccurate geocoding is a problem in spatial analysis:
