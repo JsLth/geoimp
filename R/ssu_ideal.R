@@ -51,13 +51,13 @@ ssu_ideal_single <- function(group,
 
   if (is_spatial_raster(weights)) {
     check_weights_overflow(weights, size, ...)
-    check_zero_weight(weights[])
-    check_weight_concentration(weights[])
+    #check_zero_weight(weights[])
+    #check_weight_concentration(weights[])
     samp <- wt_sample_raster(weights, size = size, do_weight = TRUE, ...)
   } else {
     check_weights_overflow(weights, size, ...)
-    check_zero_weight(weights)
-    check_weight_concentration(weights)
+    #check_zero_weight(weights)
+    #check_weight_concentration(weights)
     samp <- wt_sample_vector(weights, size = size, do_weight = TRUE, ...)
   }
 

@@ -22,10 +22,9 @@ wt_strata(x, weights, ...)
   schema = NULL,
   ids = NULL,
   reuse_weights = TRUE,
-  warn_union = TRUE,
+  composition = "reductive",
   smooth = FALSE,
-  smooth_opts = list(fun = "mean"),
-  progress = TRUE
+  smooth_opts = list(fun = "mean")
 )
 }
 \arguments{
@@ -99,15 +98,16 @@ can be superfluous.
 Only relevant if the schema is threshold-based, i.e., the argument is
 silently ignored if the schema is of type ideal.}
 
-\item{warn_union}{When computing composite weights, the geoimputation
-algorithm assumes an AND logic, i.e., it takes the intersection of the
-rasters and samples within it. It can sometimes happen that this
-intersection is empty, because the filtered rasters do not overlap. In this
-case, \code{wt_strata} falls back to an OR logic, that is, it unions the
-weights and samples across all weights. This makes the composite algorithm
-much more permissive but is hard to avoid, especially for larger datasets.
-If \code{warn_union} is \code{TRUE} (default), throws a warning if this
-happens, otherwise unions silently.}
+\item{composition}{If computing composite weights (see section "Composite
+weights"), this argument controls the order of composition. If
+\code{"reductive"} (the default), the provided weights are reduced to
+a single surface by taking the product of all weights layers. If
+\code{"sequential"}, the weights are applied in their index order, that is,
+the second weight is only applied in the cells eligible after applying
+the first weight, and so on. When combined with relative schemas
+\code{"sequential"} is the safer option, as it prevents non-overlapping
+weights. However, \code{"reductive"} is the default because it is usually
+the expected behavior and does not impose an order on the weights.}
 
 \item{smooth}{If \code{TRUE} and if \code{weights} is an object of class
 \code{SpatRaster}, computes focal statistics of the raster before entering
@@ -167,8 +167,8 @@ plot(
 )
 plot(dummy$areas, add = TRUE)
 
-Two-stage geoimputation
-Population- and survey-weighted sampling within PSUs
+# Two-stage geoimputation
+# Population- and survey-weighted sampling within PSUs
 schema <- proto_schema(dummy$pop, dummy$survey$place_type)
 tsg <- wt_strata(
   dummy$survey,

@@ -6,7 +6,7 @@ ssu_composite <- function(weights,
                           ssu,
                           schema,
                           reuse_weights = TRUE,
-                          warn_union = TRUE,
+                          composition = "reductive",
                           ...) {
   # Group observations by their unique SSU combination across all weights.
   # Use interaction() to produce a factor of unique tuples; the separator
@@ -24,6 +24,7 @@ ssu_composite <- function(weights,
       weights = weights,
       schema  = schema,
       reuse_weights = reuse_weights,
+      composition = composition,
       ...
     )
   )
@@ -35,11 +36,39 @@ ssu_composite_single <- function(ssu,
                                  weights,
                                  schema,
                                  reuse_weights = TRUE,
-                                 warn_union = TRUE,
+                                 composition = "reductive",
                                  ...) {
   names(ssu) <- names(schema)
 
-  # Compute one weight surface per (raster, schema, ssu_value) triple
+  combined <- switch(
+    composition,
+    reductive = composition_reductive(
+      weights,
+      ssu,
+      schema = schema,
+      reuse_weights = reuse_weights
+    ),
+    sequential = composition_sequential(
+      weights,
+      ssu,
+      schema = schema,
+      reuse_weights = reuse_weights
+    )
+  )
+
+  check_weights_overflow(combined, size, ...)
+  samp <- wt_sample_raster(combined, size = size, do_weight = TRUE, ...)
+  crop_sample(samp, size)
+}
+
+
+#' Computes the intersection of the provided weights rasters simultaneously,
+#' i.e. it reduces all rasters to a single raster.
+#' @noRd
+composition_reductive <- function(weights,
+                                  ssu,
+                                  schema,
+                                  reuse_weights = TRUE) {
   surfaces <- mapply(
     apply_schema_surface,
     weights = weights,
@@ -49,16 +78,66 @@ ssu_composite_single <- function(ssu,
     SIMPLIFY = FALSE
   )
 
-  # AND logic: element-wise product. NA in any surface propagates to combined.
   combined <- combine_surfaces(surfaces)
+  combined
+}
 
-  # If no cells survive the intersection (non-overlapping eligible regions),
-  # fall back to the union
-  if (terra::global(combined, "notNA")[[1]] == 0 && isTRUE(warn_union)) {
+
+#' Computes the intersection of the provided weights rasters sequentially,
+#' i.e., the first raster is applied first, the second raster is applied
+#' within the cells/boundaries of the first one, etc.
+#' @noRd
+composition_sequential <- function(weights, ssu, sche,a) {
+  surfaces <- list()
+  for (i in seq_along(schema)) {
+    nm <- names(schema)[i]
+    weights_i <- weights[[nm]]
+
+    if (!is.null(surface)) {
+      weights_i <- terra::mask(weights_i, surface[[i - 1]])
+    }
+
+    surfaces[[i]] <- apply_schema_surface(
+      weights_i,
+      ssu_values[[nm]],
+      schema = schema[[nm]],
+      reuse_weights = reuse_weights
+    )
+  }
+
+  combined <- surfaces[[length(surfaces)]]
+  composition_fallback(combined, surfaces)
+  combined
+}
+
+
+#' Takes the product of multiple rasters
+#' @noRd
+combine_surfaces <- function(surfaces) {
+  Reduce(`*`, surfaces)
+}
+
+
+#' Unions multiple rasters to a single one
+#' @noRd
+combine_surfaces_union <- function(surfaces) {
+  terra::app(terra::rast(surfaces), fun = max, na.rm = TRUE)
+}
+
+
+#' If no cells survive the intersection, fall back to the union
+#' @noRd
+composition_fallback <- function(combined, surfaces) {
+  if (terra::global(combined, "notNA")[[1]] == 0) {
     geoimp_warn(
       c(
-        "!" = "Composite weight surfaces do not overlap for at least one SSU combination.",
-        "i" = "Falling back to the union of individual surfaces."
+        paste(
+          "Composite weight surfaces do not overlap for at least one SSU combination.",
+          "Falling back to the union of individual surfaces."
+        ),
+        "If this is not the desired behavior, you can try the following:",
+        "*" = "Set `composition = \"sequential\"` and use a relative schema",
+        "*" = "Broaden the schema thresholds"
       ),
       freq = 1,
       freq_id = "composite_union"
@@ -66,20 +145,6 @@ ssu_composite_single <- function(ssu,
 
     combined <- combine_surfaces_union(surfaces)
   }
-
-  check_weights_overflow(combined, size, ...)
-  samp <- wt_sample_raster(combined, size = size, do_weight = TRUE, ...)
-  crop_sample(samp, size)
-}
-
-
-combine_surfaces <- function(surfaces) {
-  Reduce(`*`, surfaces)
-}
-
-
-combine_surfaces_union <- function(surfaces) {
-  terra::app(terra::rast(surfaces), fun = max, na.rm = TRUE)
 }
 
 
@@ -94,19 +159,4 @@ apply_schema_surface <- function(weights, group, schema, reuse_weights = TRUE) {
     relative = apply_relative_surface(weights, group, schema, reuse_weights),
     ideal    = apply_ideal_surface(weights, group, schema)
   )
-}
-
-
-apply_fuzzy_surface <- function(weights, group, schema, reuse_weights = TRUE) {
-  fixed_schema <- thresholds_from_fuzzy(schema)
-  args <- attr(schema, "args")
-  args <- c(list(fixed_schema, type = "fixed"), args)
-  fixed_schema <- do.call(ssu_schema, args)
-  apply_fixed_surface(weights, group, fixed_schema, reuse_weights)
-}
-
-
-apply_relative_surface <- function(weights, group, schema, reuse_weights = TRUE) {
-  fixed_schema <- thresholds_from_relative(weights, schema)
-  apply_fixed_surface(weights, group, fixed_schema, reuse_weights)
 }

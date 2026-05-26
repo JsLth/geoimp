@@ -13,6 +13,15 @@ ssu_fuzzy <- function(weights,
 }
 
 
+apply_fuzzy_surface <- function(weights, group, schema, reuse_weights = TRUE) {
+  fixed_schema <- thresholds_from_fuzzy(schema)
+  args <- attr(schema, "args")
+  args <- c(list(fixed_schema, type = "fixed"), args)
+  fixed_schema <- do.call(ssu_schema, args)
+  apply_fixed_surface(weights, group, fixed_schema, reuse_weights)
+}
+
+
 thresholds_from_fuzzy <- function(schema) {
   benchmarks <- vapply(
     schema,

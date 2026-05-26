@@ -4,7 +4,7 @@ wt_strata_psu <- function(psu,
                           weights,
                           schema = NULL,
                           reuse_weights = TRUE,
-                          warn_union = TRUE,
+                          composition = "reductive",
                           ...) {
   multi_weights <- is.list(weights)
 
@@ -28,7 +28,7 @@ wt_strata_psu <- function(psu,
       ssu,
       schema,
       reuse_weights = reuse_weights,
-      warn_union = warn_union,
+      composition = composition,
       ...
     )
     do.call(c, res)[order(sid)]
