@@ -38,8 +38,8 @@ pbar_fmt <- function() {
 }
 
 
-.map <- function(FUN, dots, MoreArgs, ...) {
-  .mapply(FUN = FUN, dots = dots, MoreArgs = MoreArgs, ...)
+.map <- function(FUN, dots, MoreArgs = list(), ...) {
+  .mapply(FUN = FUN, dots = dots, MoreArgs = c(MoreArgs, ...))
 }
 
 
@@ -50,5 +50,5 @@ pmapply <- function(..., fun, more_args = list(), parallel = FALSE, popts = list
   p <- progressr::progressor(along = args[[1]])
   fun <- progressively(fun, p = p)
   map <- if (parallel) future.apply::future_.mapply else .map
-  do.call(.map, c(list(fun), list(args), list(more_args), popts))
+  do.call(.map, c(list(fun), list(args), MoreArgs = list(more_args), popts))
 }

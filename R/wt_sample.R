@@ -330,7 +330,7 @@ st_multi_sample <- function(x, backend = "default", ...) {
 
 
 st_sample_poly <- function(x, size, crs = sf::st_crs(x), ...) {
-  smp <- pmapply(usel, sizes, fun = sf::st_sample, MoreArgs = list(...))
+  smp <- pmapply(x, size, fun = sf::st_sample, more_args = list(...))
   sf::st_set_crs(do.call(c, smp), crs)
 }
 
