@@ -323,74 +323,78 @@ wt_strata.sfc <- function(x,
 
 
 check_composition <- function(weights, ssu, schema, n) {
-  if (!is.list(weights)) {
-    geoimp_abort(
-      "Composite SSUs were provided but `weights` is not a list.",
-      "i" = "For composite SSUs, expects a named list of weights."
-    )
-  }
+  is_composite <- is.list(ssu) && length(ssu) > 1
 
-  if (!is.list(schema)) {
-    geoimp_abort(
-      "Composite SSUs were provided but `schema` is not a list.",
-      "i" = "For composite SSUs, expects a named list of schemas."
-    )
-  }
-
-  comp_vars <- names(ssu)
-  check_named(weights, nms = nms)
-  check_named(schema, nms = nms)
-
-  weights_vars <- names(weights)
-  exess_weights <- !weights_vars %in% comp_vars
-  if (length(excess_weights)) {
-    geoimp_warn(paste(
-      "The following weights are not included in `ssu`",
-      "and will be dropped: {excess_weights}"
-    ))
-  }
-
-  schema_vars <- names(schema)
-  exess_weights <- !schema_vars %in% comp_vars
-  if (length(excess_weights)) {
-    geoimp_warn(paste(
-      "The following schemas are not included in `ssu`",
-      "and will be dropped: {excess_weights}"
-    ))
-  }
-
-  for (nm in comp_vars) {
-    ssu_col <- ssu[[nm]]
-    if (!all(ssu_col %in% names(schema[[nm]]))) {
+  if (is_composite) {
+    if (!is.list(weights)) {
       geoimp_abort(
-        sprintf(
-          "Not all values of `ssu[[\"%s\"]]` are present in `schema[[\"%s\"]]`.",
-          nm, nm
-        )
+        "Composite SSUs were provided but `weights` is not a list.",
+        "i" = "For composite SSUs, expects a named list of weights."
       )
     }
-  }
 
-  ssu_lens <- vapply(ssu, length, numeric(1))
-  wrong_len <- ssu_lens[ssu_lens != n]
-  if (wrong_len) {
-    geoimp_abort(
-      "All vectors in `ssu` must have the same length as `x` has rows.",
-      "The following SSUs have non-matching lengths: {wrong_len}"
-    )
-  }
-} else {
-  if (is.list(weights) && !is.data.frame(weights)) {
-    geoimp_abort(
-      "`weights` is a list but no composite SSUs are provided.",
-      "i" = "For simple geoimputation, `weights` is expected to be a single weight."
-    )
-  }
+    if (!is.list(schema)) {
+      geoimp_abort(
+        "Composite SSUs were provided but `schema` is not a list.",
+        "i" = "For composite SSUs, expects a named list of schemas."
+      )
+    }
 
-  if (is.list(schema) && !is.data.frame(schema)) {
-    geoimp_abort(
-      "`schema` is a list but no composite SSUs are provided.",
-      "i" = "For simple geoimputation, `schema` is expected to be a single schema."
-    )
+    comp_vars <- names(ssu)
+    check_named(weights, nms = nms)
+    check_named(schema, nms = nms)
+
+    weights_vars <- names(weights)
+    exess_weights <- !weights_vars %in% comp_vars
+    if (length(excess_weights)) {
+      geoimp_warn(paste(
+        "The following weights are not included in `ssu`",
+        "and will be dropped: {excess_weights}"
+      ))
+    }
+
+    schema_vars <- names(schema)
+    exess_weights <- !schema_vars %in% comp_vars
+    if (length(excess_weights)) {
+      geoimp_warn(paste(
+        "The following schemas are not included in `ssu`",
+        "and will be dropped: {excess_weights}"
+      ))
+    }
+
+    for (nm in comp_vars) {
+      ssu_col <- ssu[[nm]]
+      if (!all(ssu_col %in% names(schema[[nm]]))) {
+        geoimp_abort(
+          sprintf(
+            "Not all values of `ssu[[\"%s\"]]` are present in `schema[[\"%s\"]]`.",
+            nm, nm
+          )
+        )
+      }
+    }
+
+    ssu_lens <- vapply(ssu, length, numeric(1))
+    wrong_len <- ssu_lens[ssu_lens != n]
+    if (wrong_len) {
+      geoimp_abort(
+        "All vectors in `ssu` must have the same length as `x` has rows.",
+        "The following SSUs have non-matching lengths: {wrong_len}"
+      )
+    }
+  } else {
+    if (is.list(weights) && !is.data.frame(weights)) {
+      geoimp_abort(
+        "`weights` is a list but no composite SSUs are provided.",
+        "i" = "For simple geoimputation, `weights` is expected to be a single weight."
+      )
+    }
+
+    if (is.list(schema) && !is.data.frame(schema)) {
+      geoimp_abort(
+        "`schema` is a list but no composite SSUs are provided.",
+        "i" = "For simple geoimputation, `schema` is expected to be a single schema."
+      )
+    }
   }
 }
