@@ -187,16 +187,7 @@ wt_strata.sfc <- function(x,
                           smooth_opts = list(fun = "mean")) {
   check_flag(smooth)
   clean_condition_context()
-  multi_weights <- is.list(weights)
-
-  if (multi_weights) {
-    if (is.null(names(weights))) {
-      geoimp_abort("`weights` must be a named list when passing multiple weight datasets.")
-    }
-    lapply(weights, check_class, c(vector_obj(), raster_obj()))
-  } else {
-    check_class(weights, c(vector_obj(), raster_obj()))
-  }
+  is_composite <- is.list(ssu) && length(ssu) > 1
 
   if (!is.null(psu)) {
     check_class(psu, vector_obj())
@@ -209,47 +200,12 @@ wt_strata.sfc <- function(x,
     geoimp_abort(
       "If two-stage sampling is enabled (`ssu != NULL`), an SSU schema must be provided.",
       "Schemas are used to map values in `ssu` to the weights raster.",
-      "Create one by running `ssu_schema()`!"
+      "Create one by running `ssu_schema()`."
     )
   }
 
-  if (!is.null(ssu) && multi_weights) {
-    # Multiple-weights mode: ssu must be a data frame, schema a named list
-    if (!is.data.frame(ssu)) {
-      geoimp_abort(
-        "When `weights` is a list, `ssu` must be a data frame with one column per weights entry.",
-        "i" = "Column names must match `names(weights)`."
-      )
-    }
-    if (nrow(ssu) != length(x)) {
-      geoimp_abort("`ssu` must have the same number of rows as `x`.")
-    }
-    if (!all(names(weights) %in% names(ssu))) {
-      geoimp_abort(
-        "Not all `names(weights)` are present as columns in `ssu`.",
-        "i" = "Each weight dataset needs a corresponding column in `ssu`."
-      )
-    }
-    if (!is.list(schema) || !all(vapply(schema, inherits, logical(1), "ssu_schema"))) {
-      geoimp_abort(
-        "When `weights` is a list, `schema` must be a named list of SSU schemas.",
-        "i" = "Create each schema with `ssu_schema()` and collect them in a named list."
-      )
-    }
-    if (!setequal(names(weights), names(schema))) {
-      geoimp_abort("`names(weights)` and `names(schema)` must match.")
-    }
-    for (nm in names(weights)) {
-      ssu_col <- ssu[[nm]]
-      if (!all(ssu_col %in% names(schema[[nm]]))) {
-        geoimp_abort(
-          sprintf("Not all values of `ssu[[\"%s\"]]` are present in `schema[[\"%s\"]]`.", nm, nm)
-        )
-      }
-    }
-    # Align ssu columns to weights order
-    ssu <- ssu[names(weights)]
-
+  if (!is.null(ssu) && is_composite) {
+    check_composition(weights, ssu, schema, n = nrow(x))
   } else if (!is.null(ssu)) {
     # Single-weight mode
     check_length(ssu, length(x), null = TRUE)
@@ -264,10 +220,19 @@ wt_strata.sfc <- function(x,
     }
   }
 
-  if (multi_weights) {
+  if (is_composite) {
+    lapply(weights, check_class, c(vector_obj(), raster_obj()))
+  } else {
+    check_class(weights, c(vector_obj(), raster_obj()))
+  }
+
+  if (is_composite) {
     weights <- lapply(weights, function(w) {
-      if (is_spatial_vector(w)) check_geometry_type(w, polygons())
-      else discard_excess_layers(w)
+      if (is_spatial_vector(w)) {
+        check_geometry_type(w, polygons())
+      } else {
+        discard_excess_layers(w)
+      }
       w
     })
   } else if (is_spatial_vector(weights)) {
@@ -302,8 +267,8 @@ wt_strata.sfc <- function(x,
       geoimp_abort(
         "Points in `x` are not fully within `psu`.",
         "This means that some points in `x` fall outside of any boundaries in `psu`.",
-        "You can try the following:",
-        " " = "- Select the nearest PSUs using `sf::st_nearest_feature`?",
+        "i" = "You can try the following:",
+        " " = "- Select the nearest PSUs using `sf::st_nearest_feature`",
         " " = "- Compute representative centroids using `sf::st_centroid(of_largest_polygon = TRUE)`"
       )
     }
@@ -318,7 +283,7 @@ wt_strata.sfc <- function(x,
       do.call(terra::focal, c(list(x = w), smooth_opts))
     }
 
-    weights <- if (multi_weights) {
+    weights <- if (is_composite) {
       lapply(weights, apply_focal)
     } else {
       apply_focal(weights)
@@ -337,7 +302,7 @@ wt_strata.sfc <- function(x,
   } else {
     psu <- psu[sort(unique(gid))]
     psu <- split(psu, seq_along(psu))
-    ssu <- if (multi_weights) split(ssu, gid) else split(ssu, gid)
+    ssu <- split(ssu, gid)
   }
 
   grouped_rid <- split(ids %||% rid, gid)
@@ -354,4 +319,80 @@ wt_strata.sfc <- function(x,
   )
 
   do.call(c, imp)[match(rid, unlist(grouped_rid))]
+}
+
+
+check_composition <- function(weights, ssu, schema, n) {
+  if (is_composite) {
+    if (!is.list(weights)) {
+      geoimp_abort(
+        "Composite SSUs were provided but `weights` is not a list.",
+        "i" = "For composite SSUs, expects a named list of weights."
+      )
+    }
+
+    if (!is.list(schema)) {
+      geoimp_abort(
+        "Composite SSUs were provided but `schema` is not a list.",
+        "i" = "For composite SSUs, expects a named list of schemas."
+      )
+    }
+
+    comp_vars <- names(ssu)
+    check_named(weights, nms = nms)
+    check_named(schema, nms = nms)
+
+    weights_vars <- names(weights)
+    exess_weights <- !weights_vars %in% comp_vars
+    if (length(excess_weights)) {
+      geoimp_warn(paste(
+        "The following weights are not included in `ssu`",
+        "and will be dropped: {excess_weights}"
+      ))
+    }
+
+    schema_vars <- names(schema)
+    exess_weights <- !schema_vars %in% comp_vars
+    if (length(excess_weights)) {
+      geoimp_warn(paste(
+        "The following schemas are not included in `ssu`",
+        "and will be dropped: {excess_weights}"
+      ))
+    }
+
+    for (nm in comp_vars) {
+      ssu_col <- ssu[[nm]]
+      if (!all(ssu_col %in% names(schema[[nm]]))) {
+        geoimp_abort(
+          sprintf(
+            "Not all values of `ssu[[\"%s\"]]` are present in `schema[[\"%s\"]]`.",
+            nm, nm
+          )
+        )
+      }
+    }
+
+    ssu_lens <- vapply(ssu, length, numeric(1))
+    wrong_len <- ssu_lens[ssu_lens != n]
+    if (wrong_len) {
+      geoimp_abort(
+        "All vectors in `ssu` must have the same length as `x` has rows.",
+        "The following SSUs have non-matching lengths: {wrong_len}"
+      )
+    }
+  } else {
+    if (is.list(weights) && !is.data.frame(weights)) {
+      geoimp_abort(
+        "`weights` is a list but no composite SSUs are provided.",
+        "i" = "For simple geoimputation, `weights` is expected to be a single weight."
+      )
+    }
+
+    if (is.list(schema) && !is.data.frame(schema)) {
+      geoimp_abort(
+        "`schema` is a list but no composite SSUs are provided.",
+        "i" = "For simple geoimputation, `schema` is expected to be a single schema."
+      )
+    }
+  }
 }

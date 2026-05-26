@@ -69,11 +69,12 @@ composition_reductive <- function(weights,
                                   ssu,
                                   schema,
                                   reuse_weights = TRUE) {
+  nms <- names(ssu)
   surfaces <- mapply(
     apply_schema_surface,
-    weights = weights,
+    weights = weights[nms],
     group   = as.list(ssu),
-    schema  = schema,
+    schema  = schema[nms],
     MoreArgs = list(reuse_weights = reuse_weights),
     SIMPLIFY = FALSE
   )
@@ -89,8 +90,8 @@ composition_reductive <- function(weights,
 #' @noRd
 composition_sequential <- function(weights, ssu, sche,a) {
   surfaces <- list()
-  for (i in seq_along(schema)) {
-    nm <- names(schema)[i]
+  for (i in seq_along(ssu)) {
+    nm <- names(ssu)[i]
     weights_i <- weights[[nm]]
 
     if (!is.null(surface)) {
@@ -131,13 +132,13 @@ composition_fallback <- function(combined, surfaces) {
   if (terra::global(combined, "notNA")[[1]] == 0) {
     geoimp_warn(
       c(
-        paste(
+        "!" = paste(
           "Composite weight surfaces do not overlap for at least one SSU combination.",
           "Falling back to the union of individual surfaces."
         ),
-        "If this is not the desired behavior, you can try the following:",
-        "*" = "Set `composition = \"sequential\"` and use a relative schema",
-        "*" = "Broaden the schema thresholds"
+        "i" = "If this is not the desired behavior, you can try the following:",
+        " " = "- Set `composition = \"sequential\"` and use relative schemas",
+        " " = "- Broaden the schema thresholds"
       ),
       freq = 1,
       freq_id = "composite_union"

@@ -18,6 +18,11 @@ drop_null <- function(x) {
 }
 
 
+is_box <- function(x) {
+  is.list(x) && !is.data.frame(x) && length(x) == 1
+}
+
+
 as_df <- function(x) {
   if (loadable("tibble")) {
     tibble::as_tibble(x)
