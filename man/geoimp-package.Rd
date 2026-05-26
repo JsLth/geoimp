@@ -10,6 +10,15 @@
 
 Imputation/pseudocoding of incomplete, inaccurate, or aggregated geocoding results by making reasonable estimates of true positions based on statistical assumptions and auxiliary information.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://jslth.github.io/geoimp}
+  \item \url{https://github.com/jslth/geoimp}
+  \item Report bugs at \url{https://github.com/jslth/geoimp/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Jonas Lieth \email{jonas.lieth@gesis.org} [copyright holder]
 

@@ -46,11 +46,9 @@
 #' }
 #'
 #' @examples
-#' k <- kernel_gauss()
-#'
-#' k(log(1000) - log(100))
-#' k(log(1000) - log(500))
-#' k(log(1000) - log(900))
+#' kernel_gauss(log(1000) - log(100))
+#' kernel_gauss(log(1000) - log(500))
+#' kernel_gauss(log(1000) - log(900))
 kernel_gauss <- function(distance, decay = 1) {
   exp(-0.5 * (distance * decay) ^ 2)
 }
