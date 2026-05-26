@@ -80,7 +80,7 @@ composition_reductive <- function(weights,
   )
 
   combined <- combine_surfaces(surfaces)
-  combined
+  composition_fallback(combined, surfaces)
 }
 
 
@@ -108,7 +108,6 @@ composition_sequential <- function(weights, ssu, sche,a) {
 
   combined <- surfaces[[length(surfaces)]]
   composition_fallback(combined, surfaces)
-  combined
 }
 
 
@@ -146,6 +145,8 @@ composition_fallback <- function(combined, surfaces) {
 
     combined <- combine_surfaces_union(surfaces)
   }
+
+  combined
 }
 
 

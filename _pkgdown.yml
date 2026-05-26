@@ -26,7 +26,9 @@ navbar:
         - text: "Multiple geoimuptation"
           href: articles/geoimp-mi.html
         - text: "Composite geoimputation"
-          href: articles/multiple_weights.Rmd
+          href: articles/multiple_weights.html
+        - text: "Weighted spatial sampling"
+          href: articles/wt_sample.html
     - text: "Reference"
       icon: fa-search
       href: reference/index.html

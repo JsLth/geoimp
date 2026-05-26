@@ -205,6 +205,7 @@ wt_strata.sfc <- function(x,
   }
 
   if (!is.null(ssu) && is_composite) {
+    ssu <- sf::st_drop_geometry(ssu)
     check_composition(weights, ssu, schema, n = nrow(x))
   } else if (!is.null(ssu)) {
     # Single-weight mode
@@ -341,11 +342,11 @@ check_composition <- function(weights, ssu, schema, n) {
     }
 
     comp_vars <- names(ssu)
-    check_named(weights, nms = nms)
-    check_named(schema, nms = nms)
+    check_named(weights, nms = comp_vars)
+    check_named(schema, nms = comp_vars)
 
     weights_vars <- names(weights)
-    exess_weights <- !weights_vars %in% comp_vars
+    excess_weights <- weights_vars[!weights_vars %in% comp_vars]
     if (length(excess_weights)) {
       geoimp_warn(paste(
         "The following weights are not included in `ssu`",
@@ -354,7 +355,7 @@ check_composition <- function(weights, ssu, schema, n) {
     }
 
     schema_vars <- names(schema)
-    exess_weights <- !schema_vars %in% comp_vars
+    exess_weights <- schema_vars[!schema_vars %in% comp_vars]
     if (length(excess_weights)) {
       geoimp_warn(paste(
         "The following schemas are not included in `ssu`",
@@ -376,10 +377,10 @@ check_composition <- function(weights, ssu, schema, n) {
 
     ssu_lens <- vapply(ssu, length, numeric(1))
     wrong_len <- ssu_lens[ssu_lens != n]
-    if (wrong_len) {
+    if (length(wrong_len)) {
       geoimp_abort(
         "All vectors in `ssu` must have the same length as `x` has rows.",
-        "The following SSUs have non-matching lengths: {wrong_len}"
+        "The following SSUs have non-matching lengths: {names(wrong_len)}"
       )
     }
   } else {
