@@ -9,6 +9,8 @@ template:
     heading_font: {google: "Roboto Slab"}
     code_font: {google: "JetBrains Mono"}
     link-color: "#0054AD"
+  params:
+    logo: man/figures/logo.png
 
 navbar:
   title: "geoimp"
