@@ -88,7 +88,7 @@
 #' samp_5 <- wt_sample(bel_pop, size = 1000, power = 0.5)
 #' samp_10 <- wt_sample(bel_pop, size = 1000, power = 1)
 #' samp_15 <- wt_sample(bel_pop, size = 1000, power = 1.5)
-#' groups <- paste("Weight:", rep(seq(0, 1.5, 0.5), each = length(samp)))
+#' groups <- paste("Weight:", rep(seq(0, 1.5, 0.5), each = length(samp_0)))
 #' geom <- c(samp_0, samp_5, samp_10, samp_15)
 #'
 #' gr_samp <- st_sf(group = groups, geometry = geom)
@@ -106,7 +106,9 @@
 #' plot(samp_cent, add = TRUE, pch = 16, col = "red")
 #' plot(samp_rand, add = TRUE, pch = 16, col = "green")
 #'
+#' bel_pop_agg <- project(as.polygons(bel_pop_agg), "EPSG:3035")
 #' # Random sampling can be sped up by using parallelization
+#' # This only works for polygons
 #' if (requireNamespace("future.apply")) {
 #'   wt_sample(bel_pop_agg, size = n, method = "random_parallel")
 #' }}
@@ -339,7 +341,7 @@ st_sample_parallel <- function(x, size, crs = sf::st_crs(x), ...) {
   smp <- pmapply(
     x, size,
     fun = sf::st_sample,
-    MoreArgs = list(...),
+    more_args = list(...),
     popts = list(future.seed = TRUE)
   )
   sf::st_set_crs(do.call(c, smp), crs)
