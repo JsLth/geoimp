@@ -175,6 +175,22 @@ as identifiers for the weights. The arguments `weights`, `ssu` and
 does not overlap, `wt_strata` silently unions the surfaces and enables
 sampling in ALL weights rasters. See `warn_union`.
 
+## Progress
+
+For larger datasets, this function features progress bars. Following the
+[`progressr`](https://progressr.futureverse.org/) framework, you can
+wrap the function call in
+[`with_progress()`](https://jslth.github.io/geoimp/reference/with_progress.md),
+e.g.:
+
+
+      with_progress(wt_strata(...))
+
+The function
+[`with_progress()`](https://jslth.github.io/geoimp/reference/with_progress.md)
+is re-exported by `geoimp`, so there is no need to attach the
+`progressr` package.
+
 ## Examples
 
 ``` r

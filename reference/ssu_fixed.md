@@ -7,13 +7,13 @@ designed for use in
 ## Usage
 
 ``` r
-ssu_fixed(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_fixed(weights, group, schema, reuse_weights = TRUE, ...)
 
-ssu_fuzzy(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_fuzzy(weights, group, schema, reuse_weights = TRUE, ...)
 
-ssu_ideal(weights, ssu, schema, ...)
+ssu_ideal(weights, group, schema, ...)
 
-ssu_relative(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_relative(weights, group, schema, reuse_weights = TRUE, ...)
 ```
 
 ## Arguments
@@ -24,10 +24,10 @@ ssu_relative(weights, ssu, schema, reuse_weights = TRUE, ...)
   [`wt_strata`](https://jslth.github.io/geoimp/reference/wt_strata.md)
   cropped to the geometry of a primary sampling unit.
 
-- ssu:
+- group:
 
-  Character vector or factor representing the secondary sampling unit
-  (SSU) according to
+  Character string representing the secondary sampling unit (SSU)
+  according to
   [`wt_strata`](https://jslth.github.io/geoimp/reference/wt_strata.md)
   of a single primary sampling unit.
 

@@ -223,6 +223,19 @@ as identifiers for the weights. The arguments <code>weights</code>, <code>ssu</c
 surfaces does not overlap, <code>wt_strata</code> silently unions the
 surfaces and enables sampling in ALL weights rasters. See <code>warn_union</code>.</p>
     </div>
+    <div class="section level2">
+    <h2 id="progress">Progress<a class="anchor" aria-label="anchor" href="#progress"></a></h2>
+
+
+<p>For larger datasets, this function features progress bars. Following the
+<a href="https://progressr.futureverse.org/" class="external-link"><code>progressr</code></a> framework,
+you can wrap the function call in <code><a href="with_progress.html">with_progress()</a></code>, e.g.:</p>
+<div class="sourceCode"><pre><code><span></span>
+<span>  <span class="fu"><a href="../reference/with_progress.html">with_progress</a></span><span class="op">(</span><span class="fu"><a href="../reference/wt_strata.html">wt_strata</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+
+<p>The function <code><a href="with_progress.html">with_progress()</a></code> is re-exported by <code>geoimp</code>, so
+there is no need to attach the <code>progressr</code> package.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

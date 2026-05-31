@@ -32,7 +32,7 @@ dummy$survey
 #> Geometry type: POINT
 #> Dimension:     XY
 #> Bounding box:  xmin: 1.166667 ymin: 1.166667 xmax: 2.833333 ymax: 2.833333
-#> Projected CRS: +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> Projected CRS: WGS 84 / Pseudo-Mercator
 #> First 10 features:
 #>    place_type    income                  geometry
 #> 1     Village 3001-4000 POINT (2.833333 1.166667)

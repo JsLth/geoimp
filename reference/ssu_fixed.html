@@ -54,13 +54,13 @@ for use in <code><a href="wt_strata.html">wt_strata</a></code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ssu_fixed</span><span class="op">(</span><span class="va">weights</span>, <span class="va">ssu</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ssu_fixed</span><span class="op">(</span><span class="va">weights</span>, <span class="va">group</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">ssu_fuzzy</span><span class="op">(</span><span class="va">weights</span>, <span class="va">ssu</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">ssu_fuzzy</span><span class="op">(</span><span class="va">weights</span>, <span class="va">group</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">ssu_ideal</span><span class="op">(</span><span class="va">weights</span>, <span class="va">ssu</span>, <span class="va">schema</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">ssu_ideal</span><span class="op">(</span><span class="va">weights</span>, <span class="va">group</span>, <span class="va">schema</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">ssu_relative</span><span class="op">(</span><span class="va">weights</span>, <span class="va">ssu</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">ssu_relative</span><span class="op">(</span><span class="va">weights</span>, <span class="va">group</span>, <span class="va">schema</span>, reuse_weights <span class="op">=</span> <span class="cn">TRUE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -72,8 +72,8 @@ for use in <code><a href="wt_strata.html">wt_strata</a></code>.</p>
 to the geometry of a primary sampling unit.</p></dd>
 
 
-<dt id="arg-ssu">ssu<a class="anchor" aria-label="anchor" href="#arg-ssu"></a></dt>
-<dd><p>Character vector or factor representing the secondary sampling
+<dt id="arg-group">group<a class="anchor" aria-label="anchor" href="#arg-group"></a></dt>
+<dd><p>Character string representing the secondary sampling
 unit (SSU) according to <code><a href="wt_strata.html">wt_strata</a></code> of a single primary sampling
 unit.</p></dd>
 

@@ -43,7 +43,7 @@ dummy_data(res = 0.5)
 #> Geometry type: POINT
 #> Dimension:     XY
 #> Bounding box:  xmin: 1.166667 ymin: 1.166667 xmax: 2.833333 ymax: 2.833333
-#> Projected CRS: +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> Projected CRS: WGS 84 / Pseudo-Mercator
 #> First 10 features:
 #>    place_type    income                  geometry
 #> 1     Village 3001-4000 POINT (2.833333 1.166667)
@@ -62,7 +62,7 @@ dummy_data(res = 0.5)
 #> Geometry type: POLYGON
 #> Dimension:     XY
 #> Bounding box:  xmin: -0.5 ymin: -0.5 xmax: 4.5 ymax: 4.5
-#> Projected CRS: +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> Projected CRS: WGS 84 / Pseudo-Mercator
 #> POLYGON ((-0.5 -0.5, 4.5 4.5, 4.5 -0.5, -0.5 -0...
 #> POLYGON ((-0.5 4.5, 4.5 4.5, -0.5 -0.5, -0.5 4.5))
 #> 
@@ -71,7 +71,7 @@ dummy_data(res = 0.5)
 #> size        : 10, 10, 1  (nrow, ncol, nlyr)
 #> resolution  : 0.5, 0.5  (x, y)
 #> extent      : -0.5, 4.5, -0.5, 4.5  (xmin, xmax, ymin, ymax)
-#> coord. ref. : +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> coord. ref. : WGS 84 / Pseudo-Mercator (EPSG:3857)
 #> source(s)   : memory
 #> name        :  pop
 #> min value   :   50
@@ -82,7 +82,7 @@ dummy_data(res = 0.5)
 #> size        : 10, 10, 1  (nrow, ncol, nlyr)
 #> resolution  : 0.5, 0.5  (x, y)
 #> extent      : -0.5, 4.5, -0.5, 4.5  (xmin, xmax, ymin, ymax)
-#> coord. ref. : +proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs
+#> coord. ref. : WGS 84 / Pseudo-Mercator (EPSG:3857)
 #> source(s)   : memory
 #> name        :         pop
 #> min value   :  458.333333
