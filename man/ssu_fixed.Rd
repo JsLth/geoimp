@@ -20,6 +20,10 @@ ssu_relative(weights, group, schema, reuse_weights = TRUE, ...)
 \item{weights}{A weights raster according to \code{\link{wt_strata}} cropped
 to the geometry of a primary sampling unit.}
 
+\item{group}{Character string representing the secondary sampling
+unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
+unit.}
+
 \item{schema}{An SSU schema created by \code{\link{ssu_schema}}. See
 \code{\link{wt_strata}}.}
 
@@ -44,10 +48,6 @@ Only relevant if the schema is threshold-based, i.e., the argument is
 silently ignored if the schema is of type ideal.}
 
 \item{...}{Further arguments passed to \code{\link{wt_sample}}.}
-
-\item{ssu}{Character vector or factor representing the secondary sampling
-unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
-unit.}
 }
 \value{
 The new sampled points for \code{group}.

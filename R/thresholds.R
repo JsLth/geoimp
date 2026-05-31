@@ -61,7 +61,7 @@ as_threshold_fuzzy <- function(x, i, groups, default_sd = NULL, cv = 0.2, ...) {
   check_vector(x, ptype = numeric(), size = 1:2, name = name)
 
   if (length(x) != 2) {
-    x[2] <- default_sd %||% abs(x[1]) * 0.2
+    x[2] <- default_sd %||% (abs(x[1]) * cv)
   } else {
     decay <- x[2]
   }

@@ -101,6 +101,7 @@ check_range <- function(x,
 
 
 check_geometry_type <- function(x, types, ..., name = deparse(substitute(x))) {
+  if (is_spatial_raster(x)) return()
   cond <- sf::st_is(x, types)
   if (!all(cond)) {
     types <- commas(types, "or")

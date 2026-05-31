@@ -5,7 +5,7 @@
 #'
 #' @param weights A weights raster according to \code{\link{wt_strata}} cropped
 #' to the geometry of a primary sampling unit.
-#' @param ssu Character vector or factor representing the secondary sampling
+#' @param group Character string representing the secondary sampling
 #' unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
 #' unit.
 #' @param schema An SSU schema created by \code{\link{ssu_schema}}. See

@@ -19,8 +19,8 @@ wt_strata_ssu <- function(weights,
 }
 
 
-wt_strata_ssu_single <- function(weights, group, schema, ...) {
-  weights <- apply_schema(weights, ssu, schema, ...)
+wt_strata_ssu_single <- function(weights, group, size, schema, ...) {
+  weights <- apply_schema(weights, group, schema, ...)
   wt_sample_flex(weights, size, ...)
 }
 

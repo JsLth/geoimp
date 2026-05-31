@@ -246,7 +246,7 @@ wt_strata.sfc <- function(x,
 
   # Populate PSUs from `x`
   if (is_polygons(x)) {
-    psu <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
+    psu <- do.call(sf::st_sfc, c(list(unique(x)), list(crs = sf::st_crs(x))))
     gid <- unlist(sf::st_equals(x, psu))
   } else if (is_points(x)) {
     if (is.null(psu)) {

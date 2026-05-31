@@ -47,3 +47,5 @@ See the following vignettes for details on how to use the package:
   geoimputation](https://jslth.github.io/geoimp/articles/geoimp-mi.html)
 - [Composite
   geoimputation](https://jslth.github.io/geoimp/articles/multiple_weights.html)
+- [Weighted
+  sampling](https://jslth.github.io/geoimp/articles/wt_sample.html)

@@ -23,7 +23,7 @@ wt_strata_ssu_composite <- function(weights,
   ssu_combos <- strsplit(names(n), "\001", fixed = TRUE)
   .map(
     wt_strata_ssu_composite_single,
-    dots = list(ssu = ssu_combos, size = as.integer(n)),
+    dots = list(group = ssu_combos, size = as.integer(n)),
     MoreArgs = list(
       weights = weights,
       schema  = schema,
@@ -35,27 +35,16 @@ wt_strata_ssu_composite <- function(weights,
 }
 
 
-wt_strata_ssu_composite_single <- function(ssu,
+wt_strata_ssu_composite_single <- function(weights,
+                                           group,
                                            size,
-                                           weights,
                                            schema,
-                                           reuse_weights = TRUE,
                                            composition = "reductive",
                                            ...) {
   combined <- switch(
     composition,
-    reductive = composition_reductive(
-      weights,
-      ssu,
-      schema = schema,
-      reuse_weights = reuse_weights
-    ),
-    sequential = composition_sequential(
-      weights,
-      ssu,
-      schema = schema,
-      reuse_weights = reuse_weights
-    )
+    reductive = composition_reductive(weights, ssu, schema = schema, ...),
+    sequential = composition_sequential(weights, ssu, schema = schema, ...)
   )
 
   wt_sample_flex(combined, size = size, ...)
