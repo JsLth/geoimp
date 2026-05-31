@@ -2,14 +2,14 @@
 #' @export
 ssu_fuzzy <- function(weights, group, schema, reuse_weights = TRUE, ...) {
   new_schema <- thresholds_from_fuzzy(schema)
-  apply_fixed_surface(weights, group, new_schema, reuse_weights)
+  ssu_fixed(weights, group, new_schema, reuse_weights)
 }
 
 
 thresholds_from_fuzzy <- function(schema) {
   benchmarks <- vapply(
     schema,
-    function(x) rnorm(1, x["mean"], x["sd"]),
+    function(x) stats::rnorm(1, x["mean"], x["sd"]),
     numeric(1),
     USE.NAMES = FALSE
   )
@@ -30,6 +30,6 @@ thresholds_from_fuzzy <- function(schema) {
   thresholds <- benchmarks_to_thresholds(benchmarks)
   names(thresholds) <- names(schema)
   args <- attr(schema, "args")
-  args <- c(list(fixed_schema, type = "fixed"), args)
+  args <- c(list(thresholds, type = "fixed"), args)
   do.call(ssu_schema, args)
 }

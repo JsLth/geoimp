@@ -4,8 +4,8 @@
 #' of a weighted centroid depends on the attributes of an underlying spatial
 #' weights dataset.
 #'
-#' @param x A spatial vector dataset (\code{\link[sf::st_as_sf]{sf}},
-#' \code{\link[sf::st_sfc]{sfc}}, \code{\link[terra::vect]{SpatVector}})
+#' @param x A spatial vector dataset (\code{\link[sf:st_as_sf]{sf}},
+#' \code{\link[sf:st_sfc]{sfc}}, \code{\link[terra:vect]{SpatVector}})
 #' containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
 #' \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 #' centroid for the entire area. If polygons are provided, computes a centroid
@@ -14,7 +14,7 @@
 #' sampling (see \code{reg_threshold}).
 #' @param weights A spatial raster (\code{\link[terra:rast]{SpatRaster}} or
 #' \code{\link[stars:st_as_stars]{stars}}) or spatial vector dataset (
-#' \code{\link[sf::st_as_sf]{sf}}, \code{\link[terra::vect]{SpatVector}})
+#' \code{\link[sf:st_as_sf]{sf}}, \code{\link[terra:vect]{SpatVector}})
 #' containing weights to determine the location of weighted centroids. The
 #' first layer or column is interpreted as the weight feature. Note that it
 #' is recommended to use stars objects to optimize performance.
@@ -39,6 +39,7 @@
 #' \code{TRUE}, uses the \code{\link[future.apply]{future.apply}} package
 #' to compute centroids asynchronously for each geometry. Can be useful for
 #' datasets with many (i.e. 500 or more) polygons. Defaults to \code{FALSE}.
+#' @param ... Arguments passed down to methods.
 #'
 #' @returns An object of class \code{sfc} with the same length as \code{x}.
 #' If an \code{sf} or \code{SpatVector} object is provided, only replaces the
@@ -112,6 +113,7 @@ wt_centroid.sf <- function(x, weights, ...) {
 #' @export
 wt_centroid.sfc <- function(x,
                             weights,
+                            ...,
                             power = 1,
                             reg_threshold = 10,
                             reg_n = 100,

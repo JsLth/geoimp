@@ -16,6 +16,7 @@ wt_centroid(x, weights, ...)
 \method{wt_centroid}{sfc}(
   x,
   weights,
+  ...,
   power = 1,
   reg_threshold = 10,
   reg_n = 100,
@@ -24,8 +25,8 @@ wt_centroid(x, weights, ...)
 )
 }
 \arguments{
-\item{x}{A spatial vector dataset (\code{\link[sf::st_as_sf]{sf}},
-\code{\link[sf::st_sfc]{sfc}}, \code{\link[terra::vect]{SpatVector}})
+\item{x}{A spatial vector dataset (\code{\link[sf:st_as_sf]{sf}},
+\code{\link[sf:st_sfc]{sfc}}, \code{\link[terra:vect]{SpatVector}})
 containing \code{POINT}s, \code{MULTIPOINT}s, \code{POLYGON}s or
 \code{MULTIPOLYGON}s. If point geometries are provided, computes a single
 centroid for the entire area. If polygons are provided, computes a centroid
@@ -35,10 +36,12 @@ sampling (see \code{reg_threshold}).}
 
 \item{weights}{A spatial raster (\code{\link[terra:rast]{SpatRaster}} or
 \code{\link[stars:st_as_stars]{stars}}) or spatial vector dataset (
-\code{\link[sf::st_as_sf]{sf}}, \code{\link[terra::vect]{SpatVector}})
+\code{\link[sf:st_as_sf]{sf}}, \code{\link[terra:vect]{SpatVector}})
 containing weights to determine the location of weighted centroids. The
 first layer or column is interpreted as the weight feature. Note that it
 is recommended to use stars objects to optimize performance.}
+
+\item{...}{Arguments passed down to methods.}
 
 \item{power}{Numeric value that scales the impact of weighting.
 \itemize{

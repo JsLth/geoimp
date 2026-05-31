@@ -45,6 +45,7 @@ plot_schema_fixed <- function(x, ...) {
     schema$yend2[n_groups] <- schema$yend2[n_groups] + 0.1
   }
 
+  lower <- upper <- group <- y <- yend1 <- yend2 <- NULL
   ggplot2::ggplot(schema) +
     ggplot2::geom_segment(ggplot2::aes(x = lower, xend = upper, y = group)) +
     ggplot2::geom_segment(ggplot2::aes(
@@ -146,7 +147,7 @@ plot_schema_fuzzy <- function(x, ...) {
     schema$group,
     function(g) {
       params <- schema[schema$group %in% g, ]
-      lik <- dnorm(idx, mean = params$mean, sd = params$sd)
+      lik <- stats::dnorm(idx, mean = params$mean, sd = params$sd)
       data.frame(idx = idx, group = g, likelihood = lik)
     }
   )
@@ -154,6 +155,7 @@ plot_schema_fuzzy <- function(x, ...) {
   weights <- do.call(rbind, c(weights, make.row.names = FALSE))
   max_weight <- max(weights$likelihood)
 
+  likelihood <- group <- weight <- ideal <- NULL
   ggplot2::ggplot(weights, ggplot2::aes(x = idx, y = likelihood, group = group)) +
     ggplot2::geom_area(position = "identity", alpha = 0.5, fill = "lightskyblue2") +
     ggplot2::geom_line(linewidth = 1) +

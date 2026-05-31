@@ -17,15 +17,14 @@
 #' ordinal and ordered ascending.
 #' @param style Method to generate thresholds. Passed to
 #' \code{\link[classInt]{classIntervals}}.
+#' @param closure If \code{type} is \code{"fixed"}, whether the threshold
+#' intervals are closed \code{"left"} or \code{"right"}. Defaults to
+#' \code{"left"}.
 #' @param ... Further arguments passed to
 #' \code{\link{ssu_schema}}.
 #' @param drop_zero Whether to remove all zeroes from \code{weights}. Can be
 #' useful to prevent biases in rasters that are predominantly zero.
-#' @param x A named list or dataframe containing interval information.
-#' Lists are expected to be named and contain two numeric values per list
-#' element (the lower and upper boundaries). Dataframes are expected to
-#' contain at least three columns where the first column is the factor value
-#' and the other two columns are the lower and upper boundaries.
+#' @inheritParams ssu_schema
 
 #'
 #' @returns A \link[=ssu_schema]{schema}, i.e. a named list containing

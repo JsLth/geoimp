@@ -22,20 +22,32 @@ or \code{SpatRaster} that is later used for \code{\link{wt_strata}}.}
 \code{\link{wt_strata}}. For reasonable results, the levels should be
 ordinal and ordered ascending.}
 
+\item{type}{Type of schema. Must be one of \code{fixed}, \code{fuzzy},
+\code{ideal}, or \code{relative}. See Details. Defaults to
+\code{fixed}. The following parameters must be provided with each group in
+\code{...}:
+\itemize{
+\item{\code{fixed}: A lower and upper threshold, or a single value for
+categorical matching (equivalent to setting lower and upper to the same value)}
+\item{\code{fuzzy}: A mean (optionally, a standard deviation)}
+\item{\code{ideal} An ideal value (optionally, a decay value that overwrites
+\code{decay})}
+\item{\code{relative}: A lower and upper threshold specified as a
+proportion (0 to 1)}
+}}
+
 \item{style}{Method to generate thresholds. Passed to
 \code{\link[classInt]{classIntervals}}.}
+
+\item{closure}{If \code{type} is \code{"fixed"}, whether the threshold
+intervals are closed \code{"left"} or \code{"right"}. Defaults to
+\code{"left"}.}
 
 \item{...}{Further arguments passed to
 \code{\link{ssu_schema}}.}
 
 \item{drop_zero}{Whether to remove all zeroes from \code{weights}. Can be
 useful to prevent biases in rasters that are predominantly zero.}
-
-\item{x}{A named list or dataframe containing interval information.
-Lists are expected to be named and contain two numeric values per list
-element (the lower and upper boundaries). Dataframes are expected to
-contain at least three columns where the first column is the factor value
-and the other two columns are the lower and upper boundaries.}
 }
 \value{
 A \link[=ssu_schema]{schema}, i.e. a named list containing

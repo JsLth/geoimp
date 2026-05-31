@@ -22,9 +22,9 @@ Imports:
     progressr,
     httr2,
     terra,
-    sf,
-    stars
-Suggests: 
+    sf
+Suggests:
+    classInt,
     future.apply,
     ggplot2,
     giscoR,
@@ -32,6 +32,7 @@ Suggests:
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
+    tibble,
     tidyterra
 LinkingTo:
     cpp11

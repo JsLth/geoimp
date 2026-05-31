@@ -292,8 +292,8 @@ wt_sample_raster <- function(x,
   if (identical(method, "random")) {
     # https://gis.stackexchange.com/questions/224321/randomly-generate-points-using-weights-from-raster
     hw <- terra::res(x) / 2
-    pts$x <- runif(nrow(pts), pts$x - hw[1], pts$x + hw[1])
-    pts$y <- runif(nrow(pts), pts$y - hw[2], pts$y + hw[2])
+    pts$x <- stats::runif(nrow(pts), pts$x - hw[1], pts$x + hw[1])
+    pts$y <- stats::runif(nrow(pts), pts$y - hw[2], pts$y + hw[2])
     df_to_sfc(pts, crs = sf::st_crs(x))
   } else if (is_rlang_fn(method)) {
     method <- rlang::as_function(method)

@@ -11,6 +11,7 @@
 #' @returns A function that takes one argument \code{distance}.
 #'
 #' @rdname kernels
+#' @export
 #'
 #' @details
 #' Given a distance to the ideal \eqn{d} and a decay rate \eqn{\lambda}, the
