@@ -69,6 +69,7 @@ weights dataset.</p>
 <span><span class="fu">wt_centroid</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">weights</span>,</span>
+<span>  <span class="va">...</span>,</span>
 <span>  power <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  reg_threshold <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  reg_n <span class="op">=</span> <span class="fl">100</span>,</span>
@@ -82,8 +83,8 @@ weights dataset.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A spatial vector dataset (<code>sf</code>,
-<code>sfc</code>, <code>SpatVector</code>)
+<dd><p>A spatial vector dataset (<code><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">sf</a></code>,
+<code><a href="https://r-spatial.github.io/sf/reference/sfc.html" class="external-link">sfc</a></code>, <code><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">SpatVector</a></code>)
 containing <code>POINT</code>s, <code>MULTIPOINT</code>s, <code>POLYGON</code>s or
 <code>MULTIPOLYGON</code>s. If point geometries are provided, computes a single
 centroid for the entire area. If polygons are provided, computes a centroid
@@ -95,10 +96,14 @@ sampling (see <code>reg_threshold</code>).</p></dd>
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>A spatial raster (<code><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">SpatRaster</a></code> or
 <code><a href="https://r-spatial.github.io/stars/reference/st_as_stars.html" class="external-link">stars</a></code>) or spatial vector dataset (
-<code>sf</code>, <code>SpatVector</code>)
+<code><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">sf</a></code>, <code><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">SpatVector</a></code>)
 containing weights to determine the location of weighted centroids. The
 first layer or column is interpreted as the weight feature. Note that it
 is recommended to use stars objects to optimize performance.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Arguments passed down to methods.</p></dd>
 
 
 <dt id="arg-power">power<a class="anchor" aria-label="anchor" href="#arg-power"></a></dt>

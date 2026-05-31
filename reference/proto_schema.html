@@ -98,9 +98,29 @@ or <code>SpatRaster</code> that is later used for <code><a href="wt_strata.html"
 ordinal and ordered ascending.</p></dd>
 
 
+<dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
+<dd><p>Type of schema. Must be one of <code>fixed</code>, <code>fuzzy</code>,
+<code>ideal</code>, or <code>relative</code>. See Details. Defaults to
+<code>fixed</code>. The following parameters must be provided with each group in
+<code>...</code>:</p><ul><li><p><code>fixed</code>: A lower and upper threshold, or a single value for
+categorical matching (equivalent to setting lower and upper to the same value)</p></li>
+<li><p><code>fuzzy</code>: A mean (optionally, a standard deviation)</p></li>
+<li><p><code>ideal</code> An ideal value (optionally, a decay value that overwrites
+<code>decay</code>)</p></li>
+<li><p><code>relative</code>: A lower and upper threshold specified as a
+proportion (0 to 1)</p></li>
+</ul></dd>
+
+
 <dt id="arg-style">style<a class="anchor" aria-label="anchor" href="#arg-style"></a></dt>
 <dd><p>Method to generate thresholds. Passed to
 <code><a href="https://r-spatial.github.io/classInt/reference/classIntervals.html" class="external-link">classIntervals</a></code>.</p></dd>
+
+
+<dt id="arg-closure">closure<a class="anchor" aria-label="anchor" href="#arg-closure"></a></dt>
+<dd><p>If <code>type</code> is <code>"fixed"</code>, whether the threshold
+intervals are closed <code>"left"</code> or <code>"right"</code>. Defaults to
+<code>"left"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -111,14 +131,6 @@ ordinal and ordered ascending.</p></dd>
 <dt id="arg-drop-zero">drop_zero<a class="anchor" aria-label="anchor" href="#arg-drop-zero"></a></dt>
 <dd><p>Whether to remove all zeroes from <code>weights</code>. Can be
 useful to prevent biases in rasters that are predominantly zero.</p></dd>
-
-
-<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A named list or dataframe containing interval information.
-Lists are expected to be named and contain two numeric values per list
-element (the lower and upper boundaries). Dataframes are expected to
-contain at least three columns where the first column is the factor value
-and the other two columns are the lower and upper boundaries.</p></dd>
 
 </dl></div>
     <div class="section level2">

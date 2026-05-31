@@ -40,10 +40,33 @@ proto_schema(
   For reasonable results, the levels should be ordinal and ordered
   ascending.
 
+- type:
+
+  Type of schema. Must be one of `fixed`, `fuzzy`, `ideal`, or
+  `relative`. See Details. Defaults to `fixed`. The following parameters
+  must be provided with each group in `...`:
+
+  - `fixed`: A lower and upper threshold, or a single value for
+    categorical matching (equivalent to setting lower and upper to the
+    same value)
+
+  - `fuzzy`: A mean (optionally, a standard deviation)
+
+  - `ideal` An ideal value (optionally, a decay value that overwrites
+    `decay`)
+
+  - `relative`: A lower and upper threshold specified as a proportion (0
+    to 1)
+
 - style:
 
   Method to generate thresholds. Passed to
   [`classIntervals`](https://r-spatial.github.io/classInt/reference/classIntervals.html).
+
+- closure:
+
+  If `type` is `"fixed"`, whether the threshold intervals are closed
+  `"left"` or `"right"`. Defaults to `"left"`.
 
 - ...:
 
@@ -54,14 +77,6 @@ proto_schema(
 
   Whether to remove all zeroes from `weights`. Can be useful to prevent
   biases in rasters that are predominantly zero.
-
-- x:
-
-  A named list or dataframe containing interval information. Lists are
-  expected to be named and contain two numeric values per list element
-  (the lower and upper boundaries). Dataframes are expected to contain
-  at least three columns where the first column is the factor value and
-  the other two columns are the lower and upper boundaries.
 
 ## Value
 

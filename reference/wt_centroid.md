@@ -19,6 +19,7 @@ wt_centroid(x, weights, ...)
 wt_centroid(
   x,
   weights,
+  ...,
   power = 1,
   reg_threshold = 10,
   reg_n = 100,
@@ -31,13 +32,16 @@ wt_centroid(
 
 - x:
 
-  A spatial vector dataset (`sf`, `sfc`, `SpatVector`) containing
-  `POINT`s, `MULTIPOINT`s, `POLYGON`s or `MULTIPOLYGON`s. If point
-  geometries are provided, computes a single centroid for the entire
-  area. If polygons are provided, computes a centroid for each polygon
-  area. In this case, points are generated either from the unweighted
-  centroids of cell centers of `weights` or from regular point sampling
-  (see `reg_threshold`).
+  A spatial vector dataset
+  ([`sf`](https://r-spatial.github.io/sf/reference/st_as_sf.html),
+  [`sfc`](https://r-spatial.github.io/sf/reference/sfc.html),
+  [`SpatVector`](https://rspatial.github.io/terra/reference/vect.html))
+  containing `POINT`s, `MULTIPOINT`s, `POLYGON`s or `MULTIPOLYGON`s. If
+  point geometries are provided, computes a single centroid for the
+  entire area. If polygons are provided, computes a centroid for each
+  polygon area. In this case, points are generated either from the
+  unweighted centroids of cell centers of `weights` or from regular
+  point sampling (see `reg_threshold`).
 
 - weights:
 
@@ -45,10 +49,16 @@ wt_centroid(
   ([`SpatRaster`](https://rspatial.github.io/terra/reference/rast.html)
   or
   [`stars`](https://r-spatial.github.io/stars/reference/st_as_stars.html))
-  or spatial vector dataset ( `sf`, `SpatVector`) containing weights to
-  determine the location of weighted centroids. The first layer or
-  column is interpreted as the weight feature. Note that it is
-  recommended to use stars objects to optimize performance.
+  or spatial vector dataset (
+  [`sf`](https://r-spatial.github.io/sf/reference/st_as_sf.html),
+  [`SpatVector`](https://rspatial.github.io/terra/reference/vect.html))
+  containing weights to determine the location of weighted centroids.
+  The first layer or column is interpreted as the weight feature. Note
+  that it is recommended to use stars objects to optimize performance.
+
+- ...:
+
+  Arguments passed down to methods.
 
 - power:
 

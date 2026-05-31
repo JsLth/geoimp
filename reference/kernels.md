@@ -75,9 +75,9 @@ following kernels can be computed:
 
 ``` r
 kernel_gauss(log(1000) - log(100))
-#> Error in kernel_gauss(log(1000) - log(100)): could not find function "kernel_gauss"
+#> [1] 0.07058419
 kernel_gauss(log(1000) - log(500))
-#> Error in kernel_gauss(log(1000) - log(500)): could not find function "kernel_gauss"
+#> [1] 0.7864497
 kernel_gauss(log(1000) - log(900))
-#> Error in kernel_gauss(log(1000) - log(900)): could not find function "kernel_gauss"
+#> [1] 0.994465
 ```
