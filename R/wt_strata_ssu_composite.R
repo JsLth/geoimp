@@ -10,9 +10,7 @@ wt_strata_ssu_composite <- function(weights,
                                     composition = "reductive",
                                     ...) {
   # Scale weights to make them comparable
-  for (col in names(ssu)) {
-    weights[[col]][[1]] <- scale(weights[[col]][[1]], center = FALSE)
-  }
+  weights <- scale_weights(weights)
 
   # Group observations by their unique SSU combination across all weights.
   # "\001" is safe to use since it cannot appear in SSU labels.
@@ -43,8 +41,8 @@ wt_strata_ssu_composite_single <- function(weights,
                                            ...) {
   combined <- switch(
     composition,
-    reductive = composition_reductive(weights, ssu, schema = schema, ...),
-    sequential = composition_sequential(weights, ssu, schema = schema, ...)
+    reductive = composition_reductive(weights, group, schema = schema, ...),
+    sequential = composition_sequential(weights, group, schema = schema, ...)
   )
 
   wt_sample_flex(combined, size = size, ...)
@@ -55,14 +53,14 @@ wt_strata_ssu_composite_single <- function(weights,
 #' i.e. it reduces all rasters to a single raster.
 #' @noRd
 composition_reductive <- function(weights,
-                                  ssu,
+                                  group,
                                   schema,
                                   reuse_weights = TRUE) {
   nms <- names(schema)
   layers <- mapply(
     apply_schema,
     weights = weights[nms],
-    group   = as.list(ssu),
+    group   = as.list(group),
     schema  = schema[nms],
     MoreArgs = list(reuse_weights = reuse_weights),
     SIMPLIFY = FALSE
@@ -152,6 +150,21 @@ composition_fallback <- function(combined, layers) {
   }
 
   combined
+}
+
+
+scale_weights <- function(weights) {
+  if (is_spatraster(weights[[1]])) {
+    for (col in names(weights)) {
+      weights[[col]][[1]][] <- scale(weights[[col]][[1]], center = FALSE)
+    }
+  } else {
+    for (col in names(weights)) {
+      weights[[col]][[1]] <- scale(weights[[col]][[1]], center = FALSE)
+    }
+  }
+
+  weights
 }
 
 

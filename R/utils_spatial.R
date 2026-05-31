@@ -71,6 +71,15 @@ discard_excess_layers <- function(x, lyr = NULL, env = parent.frame()) {
 }
 
 
+as_spatraster <- function(x) {
+  if (!inherits(x, "SpatRaster")) {
+    x <- terra::rast(x)
+  }
+
+  x
+}
+
+
 df_to_sfc <- function(x, coords = c("x", "y"), crs = NULL) {
   sf::st_geometry(sf::st_as_sf(x, coords = coords, crs = crs))
 }

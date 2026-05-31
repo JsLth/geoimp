@@ -426,6 +426,6 @@ harmonize_weights <- function(weights) {
     lapply(weights, check_geometry_type, polygons())
     weights
   } else {
-    lapply(weights, terra::rast)
+    lapply(weights, as_spatraster)
   }
 }
