@@ -107,6 +107,7 @@
 #' plot(samp_rand, add = TRUE, pch = 16, col = "green")
 #'
 #' bel_pop_agg <- project(as.polygons(bel_pop_agg), "EPSG:3035")
+#'
 #' # Random sampling can be sped up by using parallelization
 #' # This only works for polygons
 #' if (requireNamespace("future.apply")) {

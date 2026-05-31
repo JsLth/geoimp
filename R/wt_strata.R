@@ -134,7 +134,7 @@
 #'   ssg["place_type"],
 #'   pch = 16,
 #'   main = "Single-state geoimputation",
-#'   extent = st_geometry(dummy$areas), # Forces the plot to fit the polygon size
+#'   extent = sf::st_geometry(dummy$areas), # Forces the plot to fit the polygon size
 #'   reset = FALSE
 #' )
 #' plot(dummy$areas, add = TRUE)
@@ -154,7 +154,7 @@
 #'   tsg["place_type"],
 #'   pch = 16,
 #'   main = "Two-state geoimputation",
-#'   extent = st_geometry(dummy$areas), # Forces the plot to fit the polygon size
+#'   extent = sf::st_geometry(dummy$areas), # Forces the plot to fit the polygon size
 #'   reset = FALSE
 #' )
 #' plot(dummy$areas, add = TRUE)

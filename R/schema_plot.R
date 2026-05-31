@@ -116,6 +116,7 @@ plot_schema_ideal <- function(x, range = NULL, ...) {
   weights <- do.call(rbind, c(weights, make.row.names = FALSE))
   max_weight <- max(weights$weight)
 
+  weight <- group <- ideal <- NULL
   p <- ggplot2::ggplot(weights, ggplot2::aes(x = idx, y = weight, group = group)) +
     ggplot2::geom_area(position = "identity", alpha = 0.5, fill = "lightskyblue2") +
     ggplot2::geom_line(linewidth = 1) +
@@ -155,7 +156,7 @@ plot_schema_fuzzy <- function(x, ...) {
   weights <- do.call(rbind, c(weights, make.row.names = FALSE))
   max_weight <- max(weights$likelihood)
 
-  likelihood <- group <- weight <- ideal <- NULL
+  likelihood <- group <- NULL
   ggplot2::ggplot(weights, ggplot2::aes(x = idx, y = likelihood, group = group)) +
     ggplot2::geom_area(position = "identity", alpha = 0.5, fill = "lightskyblue2") +
     ggplot2::geom_line(linewidth = 1) +
