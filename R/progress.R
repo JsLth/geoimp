@@ -43,11 +43,16 @@ pbar_fmt <- function() {
 }
 
 
-pmapply <- function(..., fun, more_args = list(), parallel = FALSE, popts = list()) {
+pmapply <- function(...,
+                    fun,
+                    more_args = list(),
+                    progress = FALSE,
+                    parallel = FALSE,
+                    popts = list()) {
   rlang::check_dots_used()
   args <- drop_null(list(...))
   fun <- rlang::as_function(fun)
-  p <- progressr::progressor(along = args[[1]])
+  p <- if (progress) progressr::progressor(along = args[[1]])
   fun <- progressively(fun, p = p)
   map <- if (parallel) future.apply::future_.mapply else .map
   do.call(.map, c(list(fun), list(args), MoreArgs = list(more_args), popts))

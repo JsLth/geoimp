@@ -150,6 +150,20 @@ surfaces does not overlap, \code{wt_strata} silently unions the
 surfaces and enables sampling in ALL weights rasters. See \code{warn_union}.
 }
 
+\section{Progress}{
+
+For larger datasets, this function features progress bars. Following the
+\href{https://progressr.futureverse.org/}{\code{progressr}} framework,
+you can wrap the function call in \code{with_progress()}, e.g.:
+
+\preformatted{
+  with_progress(wt_strata(...))
+}
+
+The function \code{with_progress()} is re-exported by \code{geoimp}, so
+there is no need to attach the \code{progressr} package.
+}
+
 \examples{
 dummy <- dummy_data()
 set.seed(123)

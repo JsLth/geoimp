@@ -88,19 +88,22 @@ composition_reductive <- function(weights,
 #' i.e., the first raster is applied first, the second raster is applied
 #' within the cells/boundaries of the first one, etc.
 #' @noRd
-composition_sequential <- function(weights, ssu, sche,a) {
+composition_sequential <- function(weights,
+                                   ssu,
+                                   schema,
+                                   reuse_weights = TRUE) {
   layers <- list()
   for (i in seq_along(ssu)) {
     nm <- names(ssu)[i]
     weights_i <- weights[[nm]]
 
-    if (!is.null(surface)) {
-      weights_i <- terra::mask(weights_i, surface[[i - 1]])
+    if (!is.null(layers)) {
+      weights_i <- terra::mask(weights_i, layers[[i - 1]])
     }
 
-    layers[[i]] <- apply_schema_surface(
+    layers[[i]] <- apply_schema(
       weights_i,
-      ssu_values[[nm]],
+      ssu[[nm]],
       schema = schema[[nm]],
       reuse_weights = reuse_weights
     )

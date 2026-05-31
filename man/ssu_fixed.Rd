@@ -8,21 +8,17 @@
 \alias{ssu_relative}
 \title{Secondary sampling}
 \usage{
-ssu_fixed(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_fixed(weights, group, schema, reuse_weights = TRUE, ...)
 
-ssu_fuzzy(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_fuzzy(weights, group, schema, reuse_weights = TRUE, ...)
 
-ssu_ideal(weights, ssu, schema, ...)
+ssu_ideal(weights, group, schema, ...)
 
-ssu_relative(weights, ssu, schema, reuse_weights = TRUE, ...)
+ssu_relative(weights, group, schema, reuse_weights = TRUE, ...)
 }
 \arguments{
 \item{weights}{A weights raster according to \code{\link{wt_strata}} cropped
 to the geometry of a primary sampling unit.}
-
-\item{ssu}{Character vector or factor representing the secondary sampling
-unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
-unit.}
 
 \item{schema}{An SSU schema created by \code{\link{ssu_schema}}. See
 \code{\link{wt_strata}}.}
@@ -48,6 +44,10 @@ Only relevant if the schema is threshold-based, i.e., the argument is
 silently ignored if the schema is of type ideal.}
 
 \item{...}{Further arguments passed to \code{\link{wt_sample}}.}
+
+\item{ssu}{Character vector or factor representing the secondary sampling
+unit (SSU) according to \code{\link{wt_strata}} of a single primary sampling
+unit.}
 }
 \value{
 The new sampled points for \code{group}.
