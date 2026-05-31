@@ -21,16 +21,15 @@
 #' @examples
 #' dummy_data(res = 0.5)
 dummy_data <- function(res = 1, n_poly = 2) {
-  local_crs <- "+proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs"
-  pop <- dummy_pop(res = res, crs = local_crs)
-  income <- dummy_income(res = res, crs = local_crs)
-  points <- dummy_points(crs = local_crs)
-  areas <- dummy_poly(n_poly = n_poly, crs = local_crs)
+  pop <- dummy_pop(res = res)
+  income <- dummy_income(res = res)
+  points <- dummy_points()
+  areas <- dummy_poly(n_poly = n_poly)
   list(survey = points, areas = areas, pop = pop, income = income)
 }
 
 
-dummy_pop <- function(res = 1, crs = "") {
+dummy_pop <- function(res = 1, crs = "EPSG:3857") {
   pop <- terra::rast(data.frame(
     x = rep(c(0, 1, 2, 3, 4), 5),
     y = rep(c(0, 1, 2, 3, 4), each = 5),
@@ -53,7 +52,7 @@ dummy_pop <- function(res = 1, crs = "") {
 }
 
 
-dummy_income <- function(res = 1, crs = "") {
+dummy_income <- function(res = 1, crs = "EPSG:3857") {
   pop <- dummy_pop(res = res, crs = crs)
   inc <- (55000 - 0.022 * (pop - 1000) ^ 2) / 12
   # noise <- rnorm(terra::ncell(inc), mean = 0, sd = 4000)
@@ -68,7 +67,7 @@ dummy_income <- function(res = 1, crs = "") {
 }
 
 
-dummy_poly <- function(n_poly = 2, res = 1, crs = sf::NA_crs_) {
+dummy_poly <- function(n_poly = 2, res = 1, crs = 3857) {
   half <- res / 2
   if (n_poly == 1) {
     coords <- rbind(
@@ -101,7 +100,7 @@ dummy_poly <- function(n_poly = 2, res = 1, crs = sf::NA_crs_) {
 }
 
 
-dummy_points <- function(n_poly = 2, crs = sf::NA_crs_) {
+dummy_points <- function(n_poly = 2, crs = 3857) {
   if (n_poly == 1) {
     pts <- rep(list(c(2, 2)), 50)
   } else {

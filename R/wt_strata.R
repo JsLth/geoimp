@@ -204,6 +204,7 @@ wt_strata.sfc <- function(x,
     )
   }
 
+  # Validate weights x SSU combinations
   if (!is.null(ssu) && is_composite) {
     ssu <- sf::st_drop_geometry(ssu)
     check_composition(weights, ssu, schema, n = nrow(x))
@@ -221,27 +222,17 @@ wt_strata.sfc <- function(x,
     }
   }
 
+  # Validate weights without SSUs
   if (is_composite) {
-    lapply(weights, check_class, c(vector_obj(), raster_obj()))
+    weights <- harmonize_weights(weights)
+    weights <- lapply(weights, discard_excess_layers)
   } else {
     check_class(weights, c(vector_obj(), raster_obj()))
-  }
-
-  if (is_composite) {
-    weights <- lapply(weights, function(w) {
-      if (is_spatial_vector(w)) {
-        check_geometry_type(w, polygons())
-      } else {
-        discard_excess_layers(w)
-      }
-      w
-    })
-  } else if (is_spatial_vector(weights)) {
     check_geometry_type(weights, polygons())
-  } else {
     weights <- discard_excess_layers(weights)
   }
 
+  # Populate PSUs from `x`
   if (is_polygons(x)) {
     psu <- do.call(sf::st_sfc, c(unique(x), list(crs = sf::st_crs(x))))
     gid <- unlist(sf::st_equals(x, psu))
@@ -275,15 +266,8 @@ wt_strata.sfc <- function(x,
     }
   }
 
+  # Compute focal statistics
   if (isTRUE(smooth)) {
-    apply_focal <- function(w) {
-      if (!is_spatial_raster(w)) {
-        return(w)
-      }
-
-      do.call(terra::focal, c(list(x = w), smooth_opts))
-    }
-
     weights <- if (is_composite) {
       lapply(weights, apply_focal)
     } else {
@@ -324,20 +308,20 @@ wt_strata.sfc <- function(x,
 
 
 check_composition <- function(weights, ssu, schema, n) {
-  is_composite <- is.list(ssu) && length(ssu) > 1
+  is_composite <- is.list(weights) && length(weights) > 1
 
   if (is_composite) {
-    if (!is.list(weights)) {
+    if (!is.list(ssu)) {
       geoimp_abort(
-        "Composite SSUs were provided but `weights` is not a list.",
-        "i" = "For composite SSUs, expects a named list of weights."
+        "Composite weights were provided but `ssu` is not a list or dataframe.",
+        "i" = "For composite geoimputation, expects a named list or dataframe."
       )
     }
 
-    if (!is.list(schema)) {
+    if (inherits(schema, "ssu_schema")) {
       geoimp_abort(
-        "Composite SSUs were provided but `schema` is not a list.",
-        "i" = "For composite SSUs, expects a named list of schemas."
+        "Composite weights were provided but `schema` is not a list.",
+        "i" = "For composite geoimputation, expects a named list of schemas."
       )
     }
 
@@ -384,18 +368,51 @@ check_composition <- function(weights, ssu, schema, n) {
       )
     }
   } else {
-    if (is.list(weights) && !is.data.frame(weights)) {
+    if (is.list(ssu) || is.data.frame(ssu)) {
       geoimp_abort(
         "`weights` is a list but no composite SSUs are provided.",
         "i" = "For simple geoimputation, `weights` is expected to be a single weight."
       )
     }
 
-    if (is.list(schema) && !is.data.frame(schema)) {
+    if (!inherits(schema, "ssu_schema")) {
       geoimp_abort(
         "`schema` is a list but no composite SSUs are provided.",
         "i" = "For simple geoimputation, `schema` is expected to be a single schema."
       )
     }
+  }
+}
+
+
+harmonize_weights <- function(weights) {
+  is_vector <- vapply(weights, inherits, logical(1), feature_obj())
+  is_raster <- vapply(weights, inherits, logical(1), raster_obj())
+  both <- any(is_vector) && any(is_raster)
+  if (both) {
+    geoimp_abort(
+      "`weights` is a list of raster and vector objects.",
+      "Composite weights must be of the same spatial type.",
+      "Maybe try to polygonize or rasterize weights?"
+    )
+  }
+
+  none <- !any(is_vector) && !any(is_raster)
+  if (none) {
+    pos <- which(!is_vector & !is_raster)
+    cls <- c(feature_obj(), raster_obj())
+    cls_fmt <- commas(cli::col_blue(paste0("<", cls, ">")), "or")
+    geoimp_abort(
+      "`weights` must consist of classes {cls_fmt}.",
+      "The following positions in `weights` are invalid: {pos}."
+    )
+  }
+
+  if (all(is_vector)) {
+    weights <- lapply(weights, sf::st_as_sf)
+    lapply(weights, check_geometry_type, polygons())
+    weights
+  } else {
+    lapply(weights, terra::rast)
   }
 }

@@ -16,14 +16,18 @@ wt_strata_psu <- function(psu,
 
   if (is.null(ssu)) {
     # Single-stage
-    combined <- if (multi_weights) combine_surfaces(weights) else weights
-    wt_sample(combined, size = 1, ...)
+    if (multi_weights) {
+      combined <- combine_layers(weights)
+      weights <- composition_fallback(combined, weights)
+    }
+
+    wt_sample(weights, size = 1, ...)
   } else if (multi_weights) {
     # Two-stage composite
     ssu <- sf::st_drop_geometry(ssu)
     ssu_key <- as.character(interaction(ssu, sep = "\001"))
     sid <- unlist(split(gid, ssu_key))
-    res <- ssu_composite(
+    res <- wt_strata_ssu_composite(
       weights,
       ssu,
       schema,
@@ -35,14 +39,13 @@ wt_strata_psu <- function(psu,
   } else {
     # Two-stage single-weight
     sid <- unlist(split(gid, ssu))
-    ssu_fun <- switch(
-      attr(schema, "type"),
-      fixed    = ssu_fixed,
-      ideal    = ssu_ideal,
-      fuzzy    = ssu_fuzzy,
-      relative = ssu_relative
+    res <- wt_strata_ssu(
+      weights,
+      ssu,
+      schema,
+      reuse_weights = reuse_weights,
+      ...
     )
-    res <- ssu_fun(weights, ssu, schema, reuse_weights = reuse_weights, ...)
     do.call(c, res)[order(sid)]
   }
 }

@@ -38,7 +38,7 @@ pbar_fmt <- function() {
 }
 
 
-.map <- function(FUN, dots, MoreArgs = list(), ...) {
+.map <- function(FUN, dots, ..., MoreArgs = list()) {
   .mapply(FUN = FUN, dots = dots, MoreArgs = c(MoreArgs, ...))
 }
 

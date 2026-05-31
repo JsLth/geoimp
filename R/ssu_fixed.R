@@ -19,27 +19,7 @@
 #' @examples
 #' # the use of secondary sampling functions is declared by defining schemas
 #' ssu_schema(class1 = c(0, 10), class2 = c(10, 20), type = "fixed")
-ssu_fixed <- function(weights, ssu, schema, reuse_weights = TRUE, ...) {
-  n <- table(ssu)
-  n <- n[n > 0]
-
-  .map(
-    ssu_fixed_single,
-    dots = list(
-      group = names(n),
-      size = n
-    ),
-    MoreArgs = list(
-      weights = weights,
-      schema = schema,
-      reuse_weights = reuse_weights,
-      ...
-    )
-  )
-}
-
-
-apply_fixed_surface <- function(weights, group, schema, reuse_weights = TRUE) {
+ssu_fixed <- function(weights, group, schema, reuse_weights = TRUE, ...) {
   threshold <- schema[[group]]
   extra_args <- attr(schema, "args")
 
@@ -72,42 +52,12 @@ apply_fixed_surface <- function(weights, group, schema, reuse_weights = TRUE) {
     weights <- if (is.character(threshold)) {
       weights[weights[[1]] == threshold, ]
     } else {
-      weights[between(weights[[1]], threshold[1], threshold[2])]
+      weights[between(weights[[1]], threshold[1], threshold[2]), ]
     }
     if (!reuse_weights) weights[[1]] <- 1
   }
 
   weights
-}
-
-
-ssu_fixed_single <- function(group,
-                             size,
-                             weights,
-                             schema,
-                             reuse_weights = TRUE,
-                             ...) {
-  weights <- apply_fixed_surface(weights, group, schema, reuse_weights)
-
-  if (is_spatial_raster(weights)) {
-    check_weights_overflow(weights, size, ...)
-    samp <- wt_sample_raster(
-      weights,
-      size = size,
-      do_weight = TRUE,
-      ...
-    )
-  } else {
-    check_weights_overflow(weights, size, ...)
-    samp <- wt_sample_vector(
-      weights,
-      size = size,
-      do_weight = TRUE,
-      ...
-    )
-  }
-
-  crop_sample(samp, size)
 }
 
 
@@ -171,6 +121,7 @@ threshold_adjust <- function(weights, threshold, schema, void_threshold) {
 
 
 ssu_match <- function(weights, range) {
+  weights <- weights[[1]]
   if (is.character(range)) {
     weights[weights == range]
   } else {
@@ -180,7 +131,7 @@ ssu_match <- function(weights, range) {
 
 
 ssu_populated <- function(weights, range) {
-  as.logical(nrow(ssu_match(weights, range)))
+  as.logical(NROW(ssu_match(weights, range)))
 }
 
 
@@ -205,36 +156,18 @@ check_weights_overflow <- function(weights, size, replace = TRUE, ...) {
 }
 
 
-crop_sample <- function(samp, size) {
-  if (length(samp) < size) {
-    geoimp_abort( # nocov start
-      "Sampling did not produce enough points.",
-      "This is an internal error. If it occurred, something is off."
-    ) # nocov end
-  }
-
-  if (length(samp) > size) {
-    samp <- samp[1]
-  }
-
-  samp
-}
-
-
-abort_schema_failure_adj <- function(.call = sys.call(1)) {
+abort_schema_failure_adj <- function() {
   geoimp_abort(
     "No values in `weights` match any thresholds defined in `schema`.",
     "Extend the schema to match all possible weights or set `void_threshold = TRUE`.",
-    "Be advised to avoid the latter.",
-    .call = .call
+    "Be advised to avoid the latter."
   )
 }
 
 
-abort_schema_failure <- function(.call = sys.call(1)) {
+abort_schema_failure <- function() {
   geoimp_abort(
     "No values in `weights` match the selected threshold defined in `schema`.",
-    "You can set `adj_threshold = TRUE` to dynamically adjust the threshold upwards or downwards.",
-    .call = .call
+    "You can set `adj_threshold = TRUE` to dynamically adjust the threshold upwards or downwards."
   )
 }

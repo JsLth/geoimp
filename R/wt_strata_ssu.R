@@ -1,56 +1,72 @@
-wt_strata_ssu <- function(group,
-                          size,
-                          weights,
+wt_strata_ssu <- function(weights,
+                          ssu,
                           schema,
-                          adj_threshold = FALSE,
-                          void_threshold = FALSE,
                           reuse_weights = TRUE,
                           ...) {
-  threshold <- schema[[group]]
+  n <- table(ssu)
+  n <- n[n > 0]
 
-  if (adj_threshold) {
-    threshold <- threshold_adjust(
-      weights,
-      threshold = threshold,
+  .map(
+    wt_strata_ssu_single,
+    dots = list(group = names(n), size = n),
+    MoreArgs = list(
+      weights = weights,
       schema = schema,
-      void_threshold = void_threshold
+      reuse_weights = reuse_weights,
+      ...
     )
-  } else if (!ssu_populated(weights, threshold)) {
-    abort_schema_failure()
-  }
+  )
+}
 
+
+wt_strata_ssu_single <- function(weights, group, schema, ...) {
+  weights <- apply_schema(weights, ssu, schema, ...)
+  wt_sample_flex(weights, size, ...)
+}
+
+
+apply_schema <- function(weights, group, schema, ...) {
+  ssu_fun <- switch(
+    attr(schema, "type"),
+    fixed = ssu_fixed,
+    ideal = ssu_ideal,
+    fuzzy = ssu_fuzzy,
+    relative = ssu_relative
+  )
+
+  ssu_fun(weights, group, schema, ...)
+}
+
+
+wt_sample_flex <- function(weights, size, ...) {
   if (is_spatial_raster(weights)) {
-    within_threshold <- between(
-      weights,
-      threshold[1],
-      threshold[2],
-      close_lower = attr(threshold, "close_left"),
-      close_upper = attr(threshold, "close_right")
-    )
-    weights[!within_threshold] <- NA
     check_weights_overflow(weights, size, ...)
     samp <- wt_sample_raster(
       weights,
       size = size,
-      do_weight = reuse_weights,
+      do_weight = TRUE,
       ...
     )
   } else {
-    weights <- weights[between(weights[[1]], threshold[1], threshold[2])]
     check_weights_overflow(weights, size, ...)
     samp <- wt_sample_vector(
       weights,
       size = size,
-      do_weight = reuse_weights,
+      do_weight = TRUE,
       ...
     )
   }
 
+  crop_sample(samp, size)
+}
+
+
+crop_sample <- function(samp, size) {
   if (length(samp) < size) {
-    geoimp_abort(
+    geoimp_abort( # nocov start
       "Sampling did not produce enough points.",
       "This is an internal error. If it occurred, something is off."
-    )
+    ) # nocov end
   }
 
   if (length(samp) > size) {

@@ -23,6 +23,12 @@ is_box <- function(x) {
 }
 
 
+unbox <- function(x) {
+  if (is_box(x)) x <- x[[1]]
+  x
+}
+
+
 as_df <- function(x) {
   if (loadable("tibble")) {
     tibble::as_tibble(x)
