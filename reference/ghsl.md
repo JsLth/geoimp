@@ -62,7 +62,6 @@ for retrieving data from Geostat
 
 ``` r
 library(terra)
-#> terra 1.9.27
 
 # download population grids of the Easter Island
 pop <- ghsl_data("R13_C8", resolution = "100")

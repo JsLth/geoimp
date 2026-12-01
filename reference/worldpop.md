@@ -104,7 +104,7 @@ for retrieving data from Geostat
 ``` r
 # inspect categories
 wp_categories()
-#> # A tibble: 18 × 4
+#> # A tibble: 19 × 4
 #>    alias                name                          title                desc 
 #>    <chr>                <chr>                         <chr>                <chr>
 #>  1 pop                  Population Counts             Population Counts    "<b>…
@@ -125,6 +125,7 @@ wp_categories()
 #> 16 pwd                  Population Weighted Density   Population Weighted… "<b>…
 #> 17 future_pop           Future Population Projections Future Population P… "Thi…
 #> 18 dug                  Degree of Urbanisation        Degree of Urbanisat… "The…
+#> 19 human_mobility       Human mobility                Human mobility       ""   
 
 # inspect projects within the "pop" category
 wp_projects("pop")

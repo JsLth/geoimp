@@ -47,9 +47,7 @@ wt_centroid(
 
   A spatial raster
   ([`SpatRaster`](https://rspatial.github.io/terra/reference/rast.html)
-  or
-  [`stars`](https://r-spatial.github.io/stars/reference/st_as_stars.html))
-  or spatial vector dataset (
+  or `stars`) or spatial vector dataset (
   [`sf`](https://r-spatial.github.io/sf/reference/st_as_sf.html),
   [`SpatVector`](https://rspatial.github.io/terra/reference/vect.html))
   containing weights to determine the location of weighted centroids.
