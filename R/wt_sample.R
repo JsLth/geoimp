@@ -112,10 +112,10 @@
 #' # This only works for polygons
 #' if (requireNamespace("future.apply")) {
 #'   wt_sample(bel_pop_agg, size = n, method = "random_parallel")
-#' }}
-#'
+#' }
+#' 
 #' # ... or by using C++
-#' wt_sample(bel_pop_agg, size = n, method = "random_cpp")
+#' wt_sample(bel_pop_agg, size = n, method = "random_cpp")}
 #'
 #' \dontrun{
 #' library(tidycensus)
