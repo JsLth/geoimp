@@ -240,7 +240,9 @@ wt_strata.sfc <- function(x,
     weights <- lapply(weights, discard_excess_layers)
   } else {
     check_class(weights, c(vector_obj(), raster_obj()))
-    check_geometry_type(weights, polygons())
+    if (is_spatial_vector()) {
+      check_geometry_type(weights, polygons())
+    }
     weights <- discard_excess_layers(weights)
   }
 

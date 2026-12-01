@@ -122,7 +122,7 @@ wt_centroid.sfc <- function(x,
   check_geometry_type(x, c(points(), polygons()))
 
   if (all(sf::st_is(x, points())) || length(x) == 1) {
-    out <- wt_centroid_single(x, weights)
+    out <- wt_centroid_single(x, weights, power = power)
     out <- sf::st_sfc(rep(out, length(x)))
   } else if (all(sf::st_is(x, polygons()))) {
     if (of_largest_polygon) {
